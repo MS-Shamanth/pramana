@@ -105,19 +105,31 @@ DEMO = [
     _step("demo_type", 20, "Type normally. Every fact should be observed.", typing=True),
     _step(
         "demo_camera_off",
-        25,
+        20,
         "Keep typing. The camera is now switched off: watch the facts "
         "turn from observed to inferred.",
         typing=True,
         failures={"camera": "blackout"},
     ),  # fmt: skip
     _step(
+        "demo_walk_blind",
+        25,
+        "The camera is still off. Stand up and walk out of the camera's view with the phone in "
+        "your pocket: Pramana has to work out that you left without seeing it. Keep walking "
+        "around until you hear two beeps.",
+        at_desk=False,
+        movement="walking",
+    ),  # fmt: skip
+    _step(
         "demo_camera_back",
-        15,
-        "Keep typing. The camera is back: Pramana checks what it inferred.",
-        typing=True,
+        10,
+        "Keep walking around out of view. The camera is back: Pramana checks what it inferred "
+        "while it could not see.",
+        at_desk=False,
+        movement="walking",
         failures={"camera": None},
     ),  # fmt: skip
+    _step("demo_return", 15, "Come back, sit down and type.", call_back=True, typing=True),
     _step(
         "demo_mic_off",
         20,
@@ -135,18 +147,10 @@ DEMO = [
         failures={"microphone": None},
     ),  # fmt: skip
     _step(
-        "demo_walk",
-        30,
-        "Stand up and walk out of view with the phone in your pocket. Come "
-        "back when you hear two beeps.",
-        at_desk=False,
-        movement="walking",
-    ),  # fmt: skip
-    _step(
         "demo_phone_off",
         20,
-        "Sit down and stay still. The phone is now disconnected.",
-        call_back=True,
+        "Stop reading and sit still in silence. The phone is now disconnected: the camera still "
+        "sees how you move.",
         failures={"phone": "dropout"},
     ),  # fmt: skip
     _step("demo_phone_back", 12, "Stay still. The phone is back.", failures={"phone": None}),

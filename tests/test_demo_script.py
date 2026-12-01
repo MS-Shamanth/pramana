@@ -25,7 +25,9 @@ def play_demo():
                 i += 1
             health = {s: (Status.FAILED if s in failed else Status.OK) for s in KIND}
             revalidations += [(step_id, r) for r in engine.update(t, health) if r["k"] == "r"]
-            by_step.setdefault(step_id, []).append({k: f.status for k, f in engine.facts.items()})
+            by_step.setdefault(step_id, []).append(
+                {k: (f.status, f.value) for k, f in engine.facts.items()}
+            )
             t = round(t + 0.5, 6)
     return by_step, revalidations
 
@@ -42,10 +44,24 @@ def test_protocol_steps_are_valid():
 def test_demo_story():
     by_step, revalidations = play_demo()
     camera_off = by_step["demo_camera_off"][4:]  # after a couple of seconds
-    assert all(s["typing"] == "inferred" and s["at_desk"] == "inferred" for s in camera_off)
-    assert all(s["speaking"] == "observed" for s in camera_off)  # the microphone still hears
+    assert all(s["typing"][0] == "inferred" and s["at_desk"] == ("inferred", "yes")
+               for s in camera_off)  # fmt: skip
+    assert all(s["speaking"][0] == "observed" for s in camera_off)  # the microphone still hears
+
+    # Blind, Pramana still works out from the phone that you walked away...
+    assert by_step["demo_walk_blind"][-1]["at_desk"] == ("inferred", "no")
+    assert by_step["demo_walk_blind"][-1]["movement"] == ("observed", "walking")
+    # ...and the returning camera confirms it
+    back = {r["state"]: r for step, r in revalidations if step == "demo_camera_back"}
+    assert back["at_desk"]["confirmed"] and back["at_desk"]["claimed"] == "no"
+    assert all(r["confirmed"] for r in back.values())
+
     mic_off = by_step["demo_mic_off"]
-    assert mic_off[-1]["speaking"] == "unknown"  # speech cannot be inferred without audio
-    assert all(s["at_desk"] == "observed" for s in mic_off)  # the camera still sees
-    confirmed = {r["state"] for step, r in revalidations if step == "demo_camera_back"}
-    assert {"at_desk", "typing"} <= confirmed
+    assert mic_off[-1]["speaking"][0] == "unknown"  # speech cannot be inferred without audio
+    assert all(s["at_desk"][0] == "observed" for s in mic_off)  # the camera still sees
+    # the microphone returns and corrects what was only remembered ("quiet")
+    corrected = {r["state"]: r for step, r in revalidations if step == "demo_mic_back"}
+    assert not corrected["speaking"]["confirmed"] and corrected["speaking"]["observed"] == "yes"
+
+    phone_off = by_step["demo_phone_off"][4:]
+    assert all(s["movement"] == ("observed", "still") for s in phone_off)  # the camera sees it

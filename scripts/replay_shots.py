@@ -14,10 +14,10 @@ OUT = Path(__file__).resolve().parents[1] / "docs" / "screenshots"
 SHOT = Path(__file__).resolve().parent / "screenshot.py"
 MOMENTS = {
     "replay-1-camera-failed": 32,
-    "replay-2-camera-back": 49,
-    "replay-3-microphone-failed": 75,
-    "replay-4-walking": 110,
-    "replay-5-phone-failed": 130,
+    "replay-2-left-while-camera-off": 62,
+    "replay-3-camera-back": 70,
+    "replay-4-microphone-failed": 105,
+    "replay-5-phone-failed": 135,
 }
 
 

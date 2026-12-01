@@ -13,20 +13,24 @@ def frame_at(replay, t):
 def test_synthetic_demo_replay_follows_the_script():
     replay = export_synthetic("demo", seed=7)
     assert replay["meta"]["synthetic"] is True
-    assert [s["id"] for s in replay["steps"]][:3] == ["demo_type", "demo_camera_off",
-                                                     "demo_camera_back"]  # fmt: skip
-    status = lambda f, key: next(x["status"] for x in f["facts"] if x["key"] == key)  # noqa: E731
+    first = [s["id"] for s in replay["steps"]][:4]
+    assert first == ["demo_type", "demo_camera_off", "demo_walk_blind", "demo_camera_back"]
+    fact = lambda f, key: next(x for x in f["facts"] if x["key"] == key)  # noqa: E731
 
     normal, camera_off = frame_at(replay, 10.0), frame_at(replay, 30.0)
-    assert status(normal, "at_desk") == "observed"
+    assert fact(normal, "at_desk")["status"] == "observed"
     assert camera_off["health"]["camera"]["status"] == "FAILED"
     assert camera_off["failures"]["camera"] == "blackout"
-    assert status(camera_off, "at_desk") == "inferred"  # from the phone and typing sounds
+    assert fact(camera_off, "at_desk")["status"] == "inferred"  # phone and typing sounds
     assert camera_off["vision"] is None  # nothing drawn while the camera is failed
-    assert any(r["confirmed"] for r in frame_at(replay, 50.0)["revalidations"])
 
-    mic_off = frame_at(replay, 75.0)
-    assert status(mic_off, "speaking") == "unknown"  # speech is audio-only
+    left = fact(frame_at(replay, 62.0), "at_desk")  # walked away while the camera was off
+    assert (left["status"], left["value"]) == ("inferred", "no")
+    checks = frame_at(replay, 70.0)["revalidations"]
+    assert any(r["state"] == "at_desk" and r["confirmed"] for r in checks)
+
+    mic_off = frame_at(replay, 105.0)
+    assert fact(mic_off, "speaking")["status"] == "unknown"  # speech is audio-only
 
     text = json.dumps(replay)
     assert "jpeg" not in text and "samples" not in text  # no images or audio in a replay

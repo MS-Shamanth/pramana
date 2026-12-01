@@ -223,10 +223,16 @@ def other_camera(obs: Observations) -> Evidence | None:
 
 
 def other_microphone(obs: Observations) -> Evidence | None:
-    p = _sound(obs, "door", "knock", "footsteps")
-    if p is None or p < 0.3:
+    door = _sound(obs, "door", "knock")
+    if door is None:
         return None
-    return _binary(0.8), "A door, knock or footsteps heard."
+    steps = _sound(obs, "footsteps") or 0.0
+    m = _carried_motion(obs)
+    if m is not None and m["movement"] == "walking":
+        steps = 0.0  # explained away: the phone in your pocket shows you walking
+    if max(door, steps) < 0.3:
+        return None
+    return _binary(0.8), "A door or knock heard." if door >= steps else "Footsteps heard."
 
 
 # ----- door or knock ----------------------------------------------------------------------
