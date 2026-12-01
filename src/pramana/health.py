@@ -7,6 +7,7 @@ sound level, sample rate, timing), so it works the same way on live data and on 
 from __future__ import annotations
 
 import math
+import threading
 from collections import deque
 
 import cv2
@@ -16,6 +17,13 @@ from .config import CameraHealthConfig, MicHealthConfig, PhoneHealthConfig
 from .types import AudioChunk, Health, MotionSample, Status
 
 INT16_FULL_SCALE = 32768.0
+
+
+def _timeout_time(last: float | None, timeout_s: float, t: float) -> float:
+    """When a stream that last delivered at ``last`` timed out (no later than ``t``)."""
+    if last is None or t - last <= timeout_s:
+        return t
+    return last + timeout_s
 
 
 class Debouncer:
@@ -58,6 +66,23 @@ class _Monitor:
         self._status_reasons: tuple[str, ...] = ()
         self._since = 0.0
         self.stats: dict[str, float | None] = {}
+        # (time, status) of recent changes, so the status at a past moment can be looked up:
+        # the scene engine uses the health at each step's own time, which is the same in a live
+        # run and its replay, rather than the health at the moment the step is computed.
+        self._changes: deque[tuple[float, Status]] = deque([(-math.inf, Status.OK)], maxlen=64)
+        # Guards only _changes, and nothing else is ever locked while it is held, so the scene
+        # engine can read it from any thread without lock-order deadlocks.
+        self._changes_lock = threading.Lock()
+
+    def status_at(self, t: float) -> Status:
+        with self._changes_lock:
+            changes = list(self._changes)
+        status = changes[0][1]
+        for t_change, s in changes:
+            if t_change > t:
+                break
+            status = s
+        return status
 
     def _evaluate(self, raw: Status, reasons: tuple[str, ...], t: float) -> Health | None:
         self._reasons[raw] = reasons
@@ -73,6 +98,8 @@ class _Monitor:
         self._status, self._status_reasons = status, reasons
         if changed:
             self._since = t
+            with self._changes_lock:
+                self._changes.append((t, status))
             return self.current()
         return None
 
@@ -185,7 +212,9 @@ class CameraHealthMonitor(_Monitor):
         if last is None or t - last > self.cfg.timeout_s:
             if last is not None or t > self.cfg.timeout_s:
                 self._forced = "no_frames"
-        return self._publish(self._debounce.level, t)
+        # A timeout is dated when it became true (last frame + timeout), not when a tick noticed
+        # it, so a live run and its replay agree on it.
+        return self._publish(self._debounce.level, _timeout_time(last, self.cfg.timeout_s, t))
 
 
 class MicHealthMonitor(_Monitor):
@@ -263,7 +292,7 @@ class MicHealthMonitor(_Monitor):
         if last is None or t - last > self.cfg.timeout_s:
             if last is not None or t > self.cfg.timeout_s:
                 self._forced = "no_audio"
-        return self._publish(self._debounce.level, t)
+        return self._publish(self._debounce.level, _timeout_time(last, self.cfg.timeout_s, t))
 
 
 class PhoneHealthMonitor(_Monitor):
@@ -279,6 +308,7 @@ class PhoneHealthMonitor(_Monitor):
         self._connected_at: float | None = None
         self._forced = "disconnected"
         self._status, self._status_reasons = Status.FAILED, ("disconnected",)
+        self._changes = deque([(-math.inf, Status.FAILED)], maxlen=64)
         self._times: deque[float] = deque()  # sample times in the last 2 s
         self._lags: deque[tuple[float, float]] = deque()  # (time, arrival lag) in the last 1 s
         self._last_values: tuple | None = None
@@ -347,4 +377,5 @@ class PhoneHealthMonitor(_Monitor):
             self._forced = "disconnected"
         elif self._last_arrival is None or t - self._last_arrival > self.cfg.timeout_s:
             self._forced = "no_data"
-        return self._publish(self._debounce.level, t)
+        when = _timeout_time(self._last_arrival, self.cfg.timeout_s, t) if self._connected else t
+        return self._publish(self._debounce.level, when)

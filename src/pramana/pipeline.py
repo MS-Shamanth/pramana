@@ -23,7 +23,7 @@ from .perception.audio import AudioPerception
 from .perception.motion import MotionPerception
 from .perception.vision import VisionPerception
 from .scene import SceneEngine
-from .types import AudioChunk, Health, MotionSample
+from .types import AudioChunk, Health, MotionSample, Status
 
 SENSORS = ("camera", "microphone", "phone")
 
@@ -151,11 +151,22 @@ class Pipeline:
             while self._delayed and self._delayed[0][0] <= t:
                 self._deliver_motion(heapq.heappop(self._delayed)[2])
             self._emit_health(self.phone_health.tick(t))
-        statuses = {sensor: h.status for sensor, h in self.health().items()}
+        monitors = {"camera": self.camera_health, "microphone": self.mic_health,
+                    "phone": self.phone_health}  # fmt: skip
+
+        def health_at(step_t: float) -> dict[str, Status]:
+            """Each sensor's health at a step's own time (identical live and in replay).
+
+            Takes no sensor lock: the stream workers hold a sensor lock while they wait for the
+            scene lock, so taking one here, under the scene lock, could deadlock.
+            """
+            return {sensor: m.status_at(step_t) for sensor, m in monitors.items()}
+
         with self._scene_lock:
-            records = self.scene.maybe_update(t, statuses)
+            records = self.scene.maybe_update(t, health_at)
             for record in records:
                 if record["k"] == "s":
+                    statuses = health_at(record["t"])
                     self.history.append(
                         {
                             "t": record["t"],

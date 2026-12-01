@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import math
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -234,11 +235,19 @@ class SceneEngine:
                 self._recovered_at[sensor] = t
             self._health[sensor] = status
 
-    def maybe_update(self, t: float, health: dict[str, Status]) -> list[dict]:
-        """Run every grid step that is due at time ``t``; return the records produced."""
+    def maybe_update(
+        self, t: float, health: dict[str, Status] | Callable[[float], dict[str, Status]]
+    ) -> list[dict]:
+        """Run every grid step that is due at time ``t``; return the records produced.
+
+        ``health`` is either the current health or a function giving the health at a step's
+        time. The function form makes a live run and its replay agree exactly: both use the
+        health at the step's own time, whatever moment the step happens to be computed at.
+        """
         records = []
         while self.next_t <= t - self.delay:
-            records.extend(self.update(self.next_t, health))
+            at = health(self.next_t) if callable(health) else health
+            records.extend(self.update(self.next_t, at))
             self.next_t += self.dt
         return records
 

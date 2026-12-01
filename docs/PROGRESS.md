@@ -79,6 +79,9 @@ Tagged `v0.25`. The exact-replay check with all three sensors runs on the first 
 - **Phone reported stuck while lying still:** a phone on a table repeats identical readings for a few seconds. "Stuck" now needs 5 s (300 samples) of identical readings instead of 0.5 s.
 - **Gemma 4 thinks before answering by default:** a one-sentence reply took 130 tokens. Ask Pramana now turns thinking off (8 tokens for the same reply) and keeps the model loaded for an hour.
 - **Phone disconnects:** connecting and disconnecting a phone twice (the fake phone) left the server running; the earlier unexplained exit did not happen again.
+- **Full pipeline dry run** (`scripts/pipeline_dry_run.py`): two demo-script recordings of the empty room with a scripted fake phone, then check-replay, train and evaluate, all deleted afterwards. It found two problems before the real recordings did:
+  - `pramana train` crashed writing its cache, because real perception records hold numpy numbers, and a half-written cache was left behind for the next run. The cache is now converted first and written atomically (a test covers it).
+  - Replay was exact for perception (2,313 frames, 305 sound windows and 265 motion windows identical) but the scene differed at 1 of 307 steps, the moment the microphone failure began. The scene engine used the sensor health *at the moment a step was computed*, which depends on how far each sensor thread had got. It now uses each sensor's health *at the step's own time*, and timeouts are dated when they happened (last item + timeout) rather than when a tick noticed them.
 
 ### Measured
 

@@ -139,14 +139,24 @@ def _check_scene(report: StreamReport, k, a: dict, b: dict) -> None:
             report.note(k, f"{key} probability difference {d:.4f}")
 
 
+def _common_span(a_list: list[dict], b_list: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Scene steps up to the last step both runs reached: a live recording can stop before a
+    final step is computed that its replay, which runs to the end of the data, does compute."""
+    if not a_list or not b_list:
+        return a_list, b_list
+    end = min(max(r["t"] for r in a_list), max(r["t"] for r in b_list))
+    return [r for r in a_list if r["t"] <= end], [r for r in b_list if r["t"] <= end]
+
+
 def compare_records(a: list[dict], b: list[dict]) -> list[StreamReport]:
     ga, gb = _split(a), _split(b)
+    scene_a, scene_b = _common_span(ga.get("s", []), gb.get("s", []))
     return [
         _compare_keyed("vision", ga["v"], gb["v"], "i", _check_vision),
         _compare_keyed("audio", ga["a"], gb["a"], "end", _check_audio),
         _compare_keyed("motion", ga["m"], gb["m"], "t", _check_motion),
         _compare_health(ga["h"], gb["h"]),
-        _compare_keyed("scene", ga.get("s", []), gb.get("s", []), "t", _check_scene),
+        _compare_keyed("scene", scene_a, scene_b, "t", _check_scene),
     ]
 
 
