@@ -183,13 +183,13 @@ function Dashboard({
       </div>
       <aside className="side-col">
         <CameraView health={snapshot.health.camera} vision={snapshot.vision} replay={replay} />
+        <SensorPanel snapshot={snapshot} readOnly={replay} />
         <Ask
           assistant={snapshot.assistant}
           voice={snapshot.voice}
           speak={speak}
           offline={replay ? () => latest.current : undefined}
         />
-        <SensorPanel snapshot={snapshot} readOnly={replay} />
         {!replay && <PhonePanel phone={snapshot.phone} />}
       </aside>
     </main>

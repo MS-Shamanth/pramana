@@ -8,6 +8,7 @@ A screen recording of the dashboard while the **demo** guided script runs (`/gui
 2. Scan the QR code with the phone, accept the certificate warning, tap **Start**, put the phone in a trouser pocket. All three sensor cards must say **OK**.
 3. Turn **Speak** on in the dashboard (top right), so the spoken updates and captions are in the video. Check the laptop volume.
 4. Open `/guide` in a second browser tab, choose the demo script, enter a session name (for example `demo-video`). Start the screen recorder on the dashboard tab, then press **Start recording** in the guide tab and switch back to the dashboard. The dashboard shows each step at the top while the script runs.
+5. Full-screen the browser (F11) and set its zoom to 80% (Ctrl and −), so the fact cards, the camera, sensor health and the recovery checks fit on one screen of this laptop (1536×864 at 125% scaling).
 
 ## Shots
 

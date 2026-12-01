@@ -67,6 +67,11 @@ Tagged `v0.25`. The exact-replay check with all three sensors runs on the first 
 - **Replay without sensors:** `pramana export-replay` saves what the dashboard shows every 0.5 s (no images, no audio; people as pose keypoints), the dashboard plays it with play, pause, seek and the script step on screen (`pramana demo`, or `?replay=demo`), and `npm run build:pages` builds a static version for GitHub Pages. The included replay is the demo script with synthetic inputs.
 - **Calibration** (Day 3 work, started early): `pramana evaluate` now reports ECE, Brier score and a reliability table per condition for Pramana's held-out probabilities, before and after a temperature fitted on the other sessions only (cross-fitted). The dashboard's results view draws the reliability charts. Checked on synthetic sessions; real numbers wait for the recordings.
 
+- **A stronger demo script:** the user now walks away *while the camera is off*. Pramana has to work out from the phone's walking rhythm that the desk is empty ("Your phone shows walking. You are probably away from the desk. Visual confirmation unavailable."), and when the camera returns ten seconds later it confirms the inference. The microphone's return then corrects a remembered "quiet" (the user was reading aloud while it was off). A test checks this story on synthetic inputs.
+- **How Pramana knows, on screen:** each evidence chip shows its strength and whether it supports the fact or points the other way; each sensor card shows how much its evidence counts right now (health × trust, with "rebuilding trust" for 2 s after a recovery, R2); while a guided script runs, the dashboard shows the current step.
+- **Laptop screen:** the camera view no longer grows past 40% of the screen height, so the fact cards, camera and sensor health fit on the build laptop's 1536×864 screen.
+- **Fresh clone check** (`scripts/fresh_clone_check.ps1`, the Day 4 pass check run early): a clone of the last commit set up with `uv sync` in 19 s (packages cached), passed all tests, and served the replay with `pramana demo`.
+
 ### Fixes from live testing
 
 - **Phantom person:** in an empty room YOLO26 returned a 0.11-confidence "person" covering the frame. People below 0.4 confidence are now ignored, and the camera preview draws only the people Pramana counts.
