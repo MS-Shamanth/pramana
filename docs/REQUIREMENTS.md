@@ -111,7 +111,7 @@ Every fact in the scene state has this shape:
 **Statements** follow a fixed three-part pattern:
 
 1. what was detected ("Typing-like sound detected."),
-2. what it may mean, with wording that matches the calibrated probability ("may" for 0.55–0.7, "likely" for 0.7–0.9, "very likely" above 0.9),
+2. what it may mean, with wording that matches the probability ("possibly" below 0.7, "probably" for 0.7–0.9, "very likely" above 0.9),
 3. what is unavailable ("Visual confirmation unavailable.").
 
 In P0, statements come from templates. In P1, a local language model may rephrase them, but only from the same structured fact, and a checker rejects any rephrasing that raises certainty or claims a direct observation that did not happen.
@@ -162,20 +162,22 @@ Each sensor gets a health status (**OK**, **DEGRADED** or **FAILED**) on every u
 
 A worse status needs a few consecutive updates (3 frames, 2 audio chunks or 6 motion samples) and a better one needs more (8, 6 and 30), so a flickering sensor is not reported healthy too early.
 
-**Reliability is estimated from data, not set by hand.** For each sensor and health level, it is how accurate that sensor's classifiers were under that condition in our recordings. Degraded sensors contribute with reduced reliability; failed sensors contribute nothing.
+**Reliability weights.** A sensor's evidence counts fully when OK, half when DEGRADED and not at all when FAILED. After a recovery, trust starts at 30% and returns to full over 3 seconds (§5.8). Per-condition accuracy from the recordings is reported in the experiments, so the weights can be checked against data.
 
-### 5.5 Fusion and temporal model
+### 5.5 Fusion and temporal model (implemented in `pramana/scene/`)
 
-- Each sensor has its own classifier per state (§6), producing a probability.
-- **Fusion** combines whichever sensors are currently healthy, weighted by reliability. It is trained with random sensor dropout so it works for any subset of sensors instead of assuming all are present. Recent research found that models trained only on complete inputs can do worse than single-sensor models when one input disappears [1]; dropout training is our guard against that, and baseline B3 (§7.2) tests it.
-- **Temporal model:** a hidden Markov model per state carries beliefs forward between updates. Its transition probabilities are learned from our recordings, so a remembered fact loses confidence at the rate that state actually changes, not on a fixed timer.
+- **Evidence models.** For each state and sensor, an evidence model turns that sensor's current features into log-likelihoods over the state's values, plus a short description used in statements. Starting models encode how the signals behave (for example, a speech probability above 0.5 counts as strong evidence of speech). Learned models (§6) replace them once labelled recordings exist.
+- **Fusion.** The engine adds the log-likelihoods of every available sensor, weighted by health and trust. Because each sensor has its own model, any subset of sensors can be combined without retraining, and a missing sensor simply contributes nothing. Recent research found that models trained only on complete inputs can do worse than single-sensor models when one input disappears [1]. Baseline B3 (§7.2), a single classifier over all sensors' features trained on complete data, tests exactly that.
+- **Overlapping windows.** Consecutive sound and motion windows share 75% of their data, so each 0.5 s step counts only the new share of a sensor's evidence (camera 50%, microphone and phone 25%). Without this, repeating the same weak evidence would quickly produce false certainty.
+- **Temporal model.** A hidden Markov filter per state predicts each step from the last one. Transition probabilities come from each value's mean dwell time (for example, speech lasts seconds while being at the desk lasts minutes), so a remembered fact loses confidence at the pace that state really changes. No value is ever ruled out completely (floor 0.2%), so a change is picked up within a few steps.
+- **Unknown.** An evidence-based interval around the top probability narrows with recent evidence and widens as it ages. When the interval no longer excludes the decision boundary, the fact becomes *unknown* (§4).
 - A missing sensor widens uncertainty only for the states it was informative about. Losing the microphone does not weaken what the camera still sees.
 
 ### 5.6 Uncertainty and evidence
 
-- Probabilities are calibrated on held-out sessions, separately for each sensor-availability condition (all sensors, camera missing, audio missing, motion missing), using temperature scaling or isotonic regression.
-- Each probability also gets an interval (bootstrap or conformal [2]), which drives the *unknown* rule in §4.
-- **Evidence attribution:** each fact lists the sensors and signals that contributed and how much.
+- Calibration is measured on held-out sessions for each sensor-availability condition (all sensors, camera missing, audio missing, motion missing) with Brier score and ECE (§7.3). If probabilities are over- or under-confident, a temperature per condition is fitted on held-out data (planned for Day 3).
+- The interval in §5.5 is an evidence-based approximation. A conformal version [2] fitted on recordings is a Day 3 option.
+- **Evidence attribution:** each fact lists the sensors that contributed, what each one detected, its weight and its strength.
 
 ### 5.7 Scene state output
 
@@ -185,9 +187,9 @@ The scene state (facts, statuses, statements and sensor health) is published ove
 
 When a failed sensor returns to OK:
 
-1. **Revalidation:** Pramana compares the facts it inferred during the outage with what the returning sensor now observes, and reports the result (for example "2 of 2 inferences confirmed").
-2. **Gradual trust:** the sensor's reliability is restored as its readings agree with the other sensors, rather than instantly.
-3. **Logging:** revalidation outcomes are recorded for the experiment report.
+1. **Revalidation:** for each state the sensor observes directly, Pramana compares the last value it inferred or remembered during the outage with what the returning sensor reports on its own (a majority over its first three steps, or whatever it reports within 5 s). The fused belief is not used for this check, because it still contains the inference being checked. The result is shown on the dashboard, for example "Confirmed: At the desk".
+2. **Gradual trust:** the returning sensor's evidence starts at 30% weight and reaches full weight after 3 seconds, so a sensor that comes back unreliable cannot overturn the scene at once.
+3. **Logging:** revalidation outcomes are saved in the recording's outputs for the experiment report.
 
 ### 5.9 Dashboard
 
@@ -202,15 +204,15 @@ React, Vite and TypeScript, connected over WebSocket:
 
 ---
 
-## 6. Learning: the camera teaches the other senses
+## 6. Learning (implemented in `pramana/learn/`)
 
-The audio and motion classifiers need labelled training data. We get it from our own recordings:
+The evidence models need labelled data. We get it from our own recordings:
 
-1. Record sessions with all sensors healthy, covering the states in §3.3.
-2. Label automatically from the camera where it is the direct sensor (presence, typing posture, person count, walking out of frame), and from audio where audio is direct (speech, door, knock).
-3. Spot-check and correct the labels by hand with a simple timeline labelling tool.
-4. Train audio-only and motion-only classifiers per state (small models such as logistic regression or gradient boosting on AST embeddings and motion features).
-5. Validate on sessions never used for training. Data is split **by session**, not by time window, to avoid leakage between neighbouring windows.
+1. **Guided recordings** (`/guide`) tell the participant what to do, step by step, and store each step with its ground-truth labels (§3.3 states). This replaces most hand labelling. The first 3 seconds after each step change are left out of training and evaluation.
+2. Each recording is replayed once with all sensors healthy, and one example is taken every 0.5 s with each sensor's features: vision posture features, the AST sound-group probabilities and the phone motion features.
+3. One logistic regression per state and sensor learns that sensor's evidence (`pramana train`). Its output is converted to log-likelihoods with Bayes' rule, so the engine can combine any subset of sensors.
+4. Evaluation is **leave one session out**: each session is held out in turn and the models are trained on the others (`pramana evaluate`). Splitting by session, not by time window, avoids leakage between neighbouring windows.
+5. For free-form sessions without a script, labels can come from the camera where it is the direct sensor (presence, people count), spot-checked by hand.
 
 This training is offline in P0. Updating the models live after a sensor returns is a P2 extra (§8), kept only if a held-out check shows it improves accuracy.
 
@@ -228,7 +230,7 @@ This training is offline in P0. Updating the models live after a sensor returns 
 | Motion failure | Camera + audio |
 | Recovery | All three, after an outage |
 
-Failures are injected into recorded test sessions (blackout, freeze, noise, dropout) so every method sees exactly the same data. Live physical failures are used for the demo.
+For the accuracy and calibration comparison, each held-out session is replayed once with all sensors healthy, and the failed sensor's outputs are then removed for the middle 70% of the session (it is marked FAILED 0.25 s after the outage starts, the detection time measured on Day 1). Every method sees exactly the same data, and recovery is scored on the 15 seconds after the outage. Detection latency for the different failure types (blackout, freeze, blur, noise, dropout) is measured separately by injecting them into the raw recordings and replaying. Live physical failures are used for the demo.
 
 ### 7.2 Baselines
 
