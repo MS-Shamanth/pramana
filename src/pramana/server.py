@@ -151,7 +151,8 @@ def create_dashboard_app(runtime: LiveRuntime) -> FastAPI:
         if not path.exists():
             return {"available": False}
         data = json.loads(path.read_text(encoding="utf-8"))
-        return {"available": True, "sessions": data.get("sessions"), "summary": data.get("summary")}
+        return {"available": True, "sessions": data.get("sessions"), "summary": data.get("summary"),
+                "calibration": data.get("calibration")}  # fmt: skip
 
     @app.post("/api/failure")
     def failure(request: FailureRequest) -> dict:

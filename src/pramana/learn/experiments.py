@@ -274,6 +274,25 @@ def score(predictions: dict, grid_labels: dict, window: tuple[float, float] | No
     return results
 
 
+def prediction_groups(predictions: dict, grid_labels: dict, window=None) -> list[tuple]:
+    """(probabilities, labels) arrays per state, for calibration (``pramana.learn.calibration``)."""
+    groups = []
+    for spec in STATES:
+        rows, ys = [], []
+        for t, step_labels in grid_labels.items():
+            if window and not (window[0] <= t < window[1]):
+                continue
+            value = label_value(spec.key, step_labels)
+            fact = predictions.get(t, {}).get(spec.key)
+            if value not in spec.values or fact is None:
+                continue
+            rows.append([fact.probabilities[v] for v in spec.values])
+            ys.append(spec.values.index(value))
+        if ys:
+            groups.append((np.array(rows, dtype=float), np.array(ys)))
+    return groups
+
+
 def status_errors(predictions: dict, outage: Outage | None) -> int:
     """Facts labelled observed while none of their direct sensor sets was healthy."""
     errors = 0
@@ -315,6 +334,8 @@ def evaluate_session(
             "window": window,
             "methods": {m: score(p, labels, window) for m, p in runs.items()},
             "status_errors": status_errors(runs["pramana"], outage),
+            # probability arrays for calibration; removed before the report is saved
+            "_groups": prediction_groups(runs["pramana"], labels, window),
         }
         if outage:
             after = (outage.end, outage.end + 15.0)

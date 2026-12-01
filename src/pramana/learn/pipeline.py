@@ -18,6 +18,7 @@ import numpy as np
 from ..config import Settings
 from ..protocols import GUARD_S
 from ..recording import SessionReader, list_sessions
+from .calibration import cross_fitted
 from .dataset import Example, examples_from_records
 from .experiments import CONDITIONS, METHODS, FullInput, evaluate_session
 from .models import load_models, save_models, train_models
@@ -94,7 +95,16 @@ def evaluate(settings: Settings) -> dict:
         results.append(
             evaluate_session(held_out, records, events, models, FullInput(training), GUARD_S)
         )
-    return {"sessions": list(data), "folds": results, "summary": summarise(results)}
+    calibration = {}
+    for condition in CONDITIONS:
+        per_session = {f["session"]: f["conditions"][condition].pop("_groups") for f in results}
+        calibration[condition] = cross_fitted(per_session)
+    return {
+        "sessions": list(data),
+        "folds": results,
+        "summary": summarise(results),
+        "calibration": calibration,
+    }
 
 
 def summarise(folds: list[dict]) -> dict:
@@ -144,4 +154,19 @@ def markdown_report(result: dict) -> str:
         lines += ["", f"Status errors (observed without a healthy direct sensor): "
                   f"{summary[condition]['status_errors']}", ""]  # fmt: skip
     lines.append("Cells: balanced accuracy / Brier score.")
+    calibration = result.get("calibration")
+    if calibration:
+        lines += ["", "### Calibration of Pramana's probabilities", "",
+                  "| Condition | Predictions | ECE | ECE after scaling | Brier | Brier after "
+                  "scaling | Temperature |", "|---|---|---|---|---|---|---|"]  # fmt: skip
+        for condition in CONDITIONS:
+            c = calibration.get(condition)
+            if not c or not c["before"]["n"]:
+                continue
+            b, a = c["before"], c["after"]
+            lines.append(f"| {condition.replace('_', ' ')} | {b['n']} | {b['ece']:.3f} | "
+                         f"{a['ece']:.3f} | {b['brier']:.3f} | {a['brier']:.3f} | "
+                         f"{c['temperature']:.2f} |")  # fmt: skip
+        lines += ["", "ECE: expected calibration error (lower is better). Scaling uses a "
+                  "temperature fitted on the other held-out sessions (cross-fitted)."]  # fmt: skip
     return "\n".join(lines)
