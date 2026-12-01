@@ -4,10 +4,25 @@ The synthetic session imitates what perception outputs look like for each script
 used to test the mechanics; reported results come from real recordings.
 """
 
+import numpy as np
+
+from pramana.learn import pipeline
 from pramana.learn.dataset import examples_from_records, matrix
 from pramana.learn.experiments import FullInput, evaluate_session
 from pramana.learn.models import load_models, save_models, train_models
 from pramana.learn.synthetic import synthetic_session
+
+
+def test_clean_records_cache_handles_numpy_values(tmp_path, monkeypatch):
+    """Real perception records hold numpy floats; the cache must still be written (Day 2 bug)."""
+    import pramana.replay as replay
+
+    records = [{"k": "v", "t": np.float64(0.5), "motion": np.float32(0.25), "n": np.int64(1)}]
+    monkeypatch.setattr(replay, "replay_session", lambda *a, **k: records)
+    first = pipeline.clean_records(tmp_path, settings=None)
+    assert first == [{"k": "v", "t": 0.5, "motion": 0.25, "n": 1}]
+    assert (tmp_path / pipeline.CACHE).exists() and not list(tmp_path.glob("*.partial"))
+    assert pipeline.clean_records(tmp_path, settings=None) == first  # read back from the cache
 
 
 def test_training_and_experiments_run_end_to_end(tmp_path):

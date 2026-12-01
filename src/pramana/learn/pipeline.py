@@ -18,6 +18,7 @@ import numpy as np
 from ..config import Settings
 from ..protocols import GUARD_S
 from ..recording import SessionReader, list_sessions
+from ..types import jsonable
 from .calibration import cross_fitted
 from .dataset import Example, examples_from_records
 from .experiments import CONDITIONS, METHODS, FullInput, evaluate_session
@@ -41,10 +42,13 @@ def clean_records(session: Path, settings: Settings, vision=None, audio=None) ->
         return [json.loads(line) for line in cache.read_text(encoding="utf-8").splitlines()]
     from ..replay import replay_session
 
-    records = replay_session(session, settings, vision=vision, audio=audio, episodes=[])
-    with open(cache, "w", encoding="utf-8") as f:
+    records = jsonable(replay_session(session, settings, vision=vision, audio=audio, episodes=[]))
+    # Write to a temporary file first: an interrupted run must not leave a partial cache behind.
+    partial = cache.with_suffix(".partial")
+    with open(partial, "w", encoding="utf-8") as f:
         for r in records:
             f.write(json.dumps(r, separators=(",", ":")) + "\n")
+    partial.replace(cache)
     return records
 
 

@@ -104,6 +104,7 @@ def cmd_live(args: argparse.Namespace) -> int:
 
 def cmd_replay(args: argparse.Namespace) -> int:
     from .replay import replay_session
+    from .types import jsonable
 
     settings = _settings(args)
     session = _resolve_session(settings, args.session)
@@ -112,7 +113,7 @@ def cmd_replay(args: argparse.Namespace) -> int:
     elapsed = time.perf_counter() - started
     out = Path(args.out) if args.out else session / "replay_outputs.jsonl"
     with open(out, "w", encoding="utf-8") as f:
-        for r in records:
+        for r in jsonable(records):
             f.write(json.dumps(r, separators=(",", ":")) + "\n")
     counts = {k: sum(1 for r in records if r.get("k") == k) for k in ("v", "a", "m", "h", "s", "r")}
     print(
