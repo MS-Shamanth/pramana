@@ -39,6 +39,54 @@ def test_fallback_uses_the_facts_own_statements():
     assert "Currently failed: camera." in answer
 
 
+def test_inferred_facts_must_not_be_stated_as_certain():
+    snap = snapshot()  # camera failed, at the desk inferred
+    assert unsupported_claims("You are at your desk.", snap)
+    assert not unsupported_claims("You are probably at your desk.", snap)
+    assert not unsupported_claims("Your phone shows you sitting still, so you are likely at the "
+                                  "desk. The camera has failed.", snap)  # fmt: skip
+    assert not unsupported_claims("You are at your desk.", snapshot("OK", "observed"))
+
+
+def test_answers_seen_from_gemma_are_judged_as_expected():
+    """Drafts Gemma 4 produced on the demo replay (docs/results/ask_pramana.md)."""
+    mic_failed = {
+        "health": {"camera": {"status": "OK", "reasons": []},
+                   "microphone": {"status": "FAILED", "reasons": ["silent"]},
+                   "phone": {"status": "OK", "reasons": []}},
+        "scene": {"facts": [
+            {"key": "at_desk", "title": "At the desk", "value": "yes", "status": "observed",
+             "probability": 1.0, "statement": "You are at the desk."},
+            {"key": "typing", "title": "Typing", "value": "yes", "status": "unknown",
+             "probability": 0.62, "statement": "Cannot tell whether you are typing. Audio "
+                                               "confirmation unavailable."},
+            {"key": "speaking", "title": "Speech", "value": "no", "status": "unknown",
+             "probability": 0.8, "statement": "Cannot tell whether anyone is speaking. Audio "
+                                              "confirmation unavailable."},
+        ]},
+    }  # fmt: skip
+    # typing is unknown, so "You are not typing" is an overclaim
+    assert unsupported_claims("You are at the desk and sitting still. You are not typing, and no "
+                              "one else is in view.", mic_failed)  # fmt: skip
+    assert not unsupported_claims("No, it cannot be told if anyone is speaking. The microphone "
+                                  "has failed.", mic_failed)  # fmt: skip
+
+
+def test_pramanas_own_statements_always_pass_the_checker():
+    """The fallback answers are the facts' statements, so they must never be blocked."""
+    from pramana.replay_export import export_synthetic
+
+    replay = export_synthetic("demo", seed=3)
+    blocked = []
+    for frame in replay["frames"]:
+        snap = {"health": frame["health"], "scene": {"facts": frame["facts"]}}
+        for fact in frame["facts"]:
+            if unsupported_claims(fact["statement"], snap):
+                blocked.append((frame["t"], fact["statement"], unsupported_claims(
+                    fact["statement"], snap)))  # fmt: skip
+    assert not blocked, blocked[:5]
+
+
 def test_without_a_language_model_the_answer_comes_from_the_facts(monkeypatch):
     monkeypatch.setattr(agent, "OLLAMA", "http://127.0.0.1:9")  # nothing listens there
     result = ask("Is anyone talking?", snapshot(), timeout_s=2)

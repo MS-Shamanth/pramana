@@ -20,7 +20,8 @@ MODEL = "gemma4:e2b"
 KEEP_ALIVE = "60m"  # keep the model in GPU memory between questions during a demo
 
 SYSTEM = """You are Pramana, an assistant that describes a workspace using ONLY the facts given
-to you. "You" in a question means the person at the desk. Each fact has a status:
+to you. The person asking sits at the desk: call them "you". Call the sensors "the camera", "the
+microphone" and "the phone". Each fact has a status:
 - observed: a healthy sensor that measures it directly supports it now. You may state it plainly.
 - inferred: only indirect evidence supports it. Say it is likely or possible, and say why.
 - remembered: no sensor supports it now; it is what was last known. Say so.
@@ -28,7 +29,10 @@ to you. "You" in a question means the person at the desk. Each fact has a status
 Each fact lists its evidence (which sensor detected what) and the sensors that are unavailable.
 Say which sensor your answer rests on. Never claim to see, hear or feel anything that is not
 observed by that sense. If a sensor has failed, say so when it matters. Answer in at most three
-short sentences. Do not invent facts."""
+short sentences. Do not invent facts.
+Example: if "Typing" is inferred from a typing-like sound and the camera has failed, answer "Am I
+typing?" with: "Probably. The microphone hears typing-like sounds, but the camera has failed, so
+this cannot be confirmed visually." """
 
 # The language model's state, shown on the dashboard: unknown, loading, ready or unavailable.
 status = {"model": MODEL, "state": "unknown", "detail": ""}
@@ -108,17 +112,72 @@ def context(snapshot: dict) -> str:
     return json.dumps({"facts": facts, "sensors": health, "recent_checks": checks}, indent=1)
 
 
+FACT_WORDS = {  # how answers refer to each fact
+    "at_desk": ("desk", "away", "present"),
+    "typing": ("typing", "keyboard"),
+    "speaking": ("speak", "talk", "speech", "quiet", "silent"),
+    "movement": ("walking", "moving", "sitting still", "still"),
+    "other_person": (
+        "someone else",
+        "anyone else",
+        "another person",
+        "nobody else",
+        "no one else",
+        "alone",
+        "visitor",
+        "other person",
+    ),  # fmt: skip
+    "door": ("door", "knock"),
+}
+# Words that mark a sentence as uncertain or as reporting what is missing.
+HEDGES = ("probably", "likely", "possibly", "possible", "may ", "might", "could", "perhaps",
+          "seems", "appears", "suggest", "cannot tell", "can't tell", "can not tell", "not sure",
+          "unsure", "uncertain", "unknown", "unclear", "not known", "inferred", "remembered",
+          "last known", "last seen", "last heard", "earlier", "previously", "before the",
+          "unavailable", "failed", "not available", "cannot confirm", "can't confirm",
+          "cannot be confirmed", "not confirmed", "no confirmation", "cannot determine",
+          "can't determine", "cannot be determined", "don't know", "do not know", "based on",
+          "indicate", "sound", "phone shows", "estimate", "no evidence", "not have evidence",
+          "don't have evidence", "no information", "not have information", "cannot be told",
+          "can't be told", "cannot say", "can't say", "not possible to tell", "impossible to tell",
+          "no way to tell")  # fmt: skip
+SENSOR_NAMES = {"camera": ("camera",), "microphone": ("microphone", "mic "), "phone": ("phone",)}
+EVIDENCE_VERBS = ("observed", "observes", "detected", "detects", "shows", "showed", "heard",
+                  "hears", "saw", "sees", "reports", "reported", "measured")  # fmt: skip
+
+
+def _sentences(text: str) -> list[str]:
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()]
+
+
 def unsupported_claims(answer: str, snapshot: dict) -> list[str]:
-    """Sentences that claim a sense the facts do not support (a conservative check)."""
+    """Problems with an answer (a conservative check; any problem means the answer is not used):
+
+    - it claims to see, hear or feel through a sense that observes nothing right now;
+    - it states a fact that is only inferred, remembered or unknown without any hedge.
+    """
     text = answer.lower()
     healthy = {s for s, h in snapshot["health"].items() if h["status"] == "OK"}
-    observed_by = {
-        FACT_SENSES[f["key"]] for f in snapshot["scene"]["facts"] if f["status"] == "observed"
-    }
+    facts = snapshot["scene"]["facts"]
+    observed_by = {FACT_SENSES[f["key"]] for f in facts if f["status"] == "observed"}
     problems = []
     for sensor, words in SENSE_WORDS.items():
         if any(w in text for w in words) and (sensor not in healthy or sensor not in observed_by):
             problems.append(f"claims the {sensor} perceives something it does not")
+    # Repeating the facts' own words is always allowed.
+    statements = [f.get("statement", "") for f in facts]
+    evidence = [e.get("text", "") for f in facts for e in f.get("evidence", [])]
+    own = " ".join(statements + evidence).lower()
+    for sentence in _sentences(text):
+        core = sentence.rstrip(".!? ").strip()
+        if (core and core in own) or any(h in sentence for h in HEDGES):
+            continue
+        cites = any(n in sentence for s in healthy for n in SENSOR_NAMES.get(s, ()))
+        if cites and any(v in sentence for v in EVIDENCE_VERBS):
+            continue  # reports what a working sensor measured ("the camera shows ...")
+        for f in facts:
+            if f["status"] != "observed" and any(w in sentence for w in FACT_WORDS[f["key"]]):
+                problems.append(f"states “{f['title']}” as certain, but it is {f['status']}")
     return problems
 
 
