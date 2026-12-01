@@ -295,12 +295,7 @@ class LiveRuntime:
             image = self.vision.last_result.plot(img=perceived.copy(), conf=False, labels=True)
         else:
             image = perceived.copy()
-        health = self.pipeline.camera_health.current()
-        label = health.status.name + (f": {', '.join(health.reasons)}" if health.reasons else "")
-        colour = STATUS_COLOURS[health.status.name]
-        position = (10, image.shape[0] - 12)
-        cv2.putText(image, f"camera {label}", position, cv2.FONT_HERSHEY_SIMPLEX, 0.6, colour, 2)
-        data = encode_jpeg(image, 80)
+        data = encode_jpeg(image, 80)  # the dashboards draw the camera's health themselves
         with self._preview_lock:
             self._preview = data
 

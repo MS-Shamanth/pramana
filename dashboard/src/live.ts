@@ -29,10 +29,25 @@ export function useLive() {
       while (points.length && points[0].t < s.t - HISTORY_S) points.shift();
     };
 
+    const seed = async () => {
+      // Start the timeline with the server's last two minutes instead of an empty chart.
+      try {
+        const points = (await (await fetch("/api/history")).json()) as HistoryPoint[];
+        if (!Array.isArray(points) || !points.length) return;
+        const first = history.current[0]?.t ?? Infinity;
+        history.current.unshift(...points.filter((p) => p.t < first - 0.25));
+      } catch {
+        /* the live stream fills the timeline anyway */
+      }
+    };
+
     const connect = () => {
       const scheme = location.protocol === "https:" ? "wss" : "ws";
       ws = new WebSocket(`${scheme}://${location.host}/ws/state`);
-      ws.onopen = () => setConnected(true);
+      ws.onopen = () => {
+        setConnected(true);
+        seed();
+      };
       ws.onmessage = (event) => {
         const s = JSON.parse(event.data) as Snapshot;
         remember(s);

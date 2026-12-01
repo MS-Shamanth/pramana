@@ -42,7 +42,11 @@ function TopBar({ snapshot, connected }: { snapshot: Snapshot | null; connected:
         <span className="legend-item unknown">unknown</span>
       </div>
       <div className="actions">
-        {snapshot?.scene?.models && <span className="tag">{snapshot.scene.models} models</span>}
+        {snapshot?.scene?.models && (
+          <span className="tag" title="Evidence models: rule-based starting values, or trained on guided recordings">
+            {snapshot.scene.models === "learned" ? "trained evidence models" : "rule-based evidence models"}
+          </span>
+        )}
         {message && <span className="tag">{message}</span>}
         {recording ? (
           <span className="rec">● REC {seconds(recording.elapsed_s)}</span>
@@ -88,22 +92,22 @@ export default function App() {
             </div>
           </section>
           <Revalidations items={snapshot.scene?.revalidations ?? []} />
-          <Ask />
           <section className="panel">
             <h2>
               Last two minutes <span className="sub">sensor health and how each fact was known</span>
             </h2>
             <Timeline history={history} facts={facts} now={snapshot.t} />
           </section>
-          <Results />
-        </div>
-        <aside className="side-col">
-          <CameraView health={snapshot.health.camera} vision={snapshot.vision} />
-          <SensorPanel snapshot={snapshot} />
           <div className="two">
             <SoundPanel audio={snapshot.audio} />
             <MotionPanel motion={snapshot.motion} />
           </div>
+          <Results />
+        </div>
+        <aside className="side-col">
+          <CameraView health={snapshot.health.camera} vision={snapshot.vision} />
+          <Ask />
+          <SensorPanel snapshot={snapshot} />
           <PhonePanel phone={snapshot.phone} />
         </aside>
       </main>

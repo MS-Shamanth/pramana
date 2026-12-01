@@ -47,9 +47,9 @@ export function FactCard({ fact, now }: { fact: Fact; now: number }) {
           </span>
         ))}
         {fact.unavailable.map((s) => (
-          <span key={s} className="chip missing" title={`${SENSOR_LABEL[s]} gives no current evidence`}>
+          <span key={s} className="chip missing" title={`${SENSOR_LABEL[s]} has failed, so it cannot inform this fact`}>
             <SensorIcon sensor={s} size={13} />
-            no {SENSOR_LABEL[s].toLowerCase()}
+            {SENSOR_LABEL[s].toLowerCase()} failed
           </span>
         ))}
       </div>

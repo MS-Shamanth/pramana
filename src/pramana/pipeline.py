@@ -10,6 +10,7 @@ from __future__ import annotations
 import heapq
 import itertools
 import threading
+from collections import deque
 from collections.abc import Callable
 
 import numpy as np
@@ -74,6 +75,7 @@ class Pipeline:
             self.latest: dict[str, dict | None] = {"vision": None, "audio": None, "motion": None}
             with self._scene_lock:
                 self.scene.reset()
+                self.history: deque[dict] = deque(maxlen=240)  # 2 minutes at 0.5 s
 
     def _emit(self, record: dict | None) -> None:
         if record is None:
@@ -147,9 +149,26 @@ class Pipeline:
         statuses = {sensor: h.status for sensor, h in self.health().items()}
         with self._scene_lock:
             records = self.scene.maybe_update(t, statuses)
+            for record in records:
+                if record["k"] == "s":
+                    self.history.append(
+                        {
+                            "t": record["t"],
+                            "health": {s: st.name for s, st in statuses.items()},
+                            "facts": {
+                                k: {"status": f["st"], "value": f["v"], "p": f["p"]}
+                                for k, f in record["facts"].items()
+                            },
+                        }
+                    )
         for record in records:
             if self.sink is not None:
                 self.sink(record)
+
+    def history_points(self) -> list[dict]:
+        """The last two minutes of sensor health and fact status (for the dashboard timeline)."""
+        with self._scene_lock:
+            return list(self.history)
 
     def scene_snapshot(self) -> dict:
         with self._scene_lock:

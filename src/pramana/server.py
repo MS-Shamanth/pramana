@@ -82,6 +82,11 @@ def create_dashboard_app(runtime: LiveRuntime) -> FastAPI:
     def state() -> dict:
         return runtime.snapshot()
 
+    @app.get("/api/history")
+    def history() -> list:
+        """The last two minutes of sensor health and fact status, for the timeline."""
+        return runtime.pipeline.history_points()
+
     @app.post("/api/ask")
     async def ask(request: AskRequest) -> dict:
         """Answer a question about the scene from the current facts (see pramana.agent)."""

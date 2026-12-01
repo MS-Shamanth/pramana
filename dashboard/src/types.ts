@@ -30,7 +30,8 @@ export interface Fact {
   status: FactStatus;
   statement: string;
   evidence: EvidenceItem[];
-  unavailable: Sensor[];
+  unavailable: Sensor[]; // failed sensors that would inform this fact
+  silent: Sensor[]; // working sensors with nothing relevant to say right now
   since: number;
   last_observed: number | null;
 }
