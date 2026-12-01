@@ -126,9 +126,14 @@ function render(s) {
   const p = s.phone;
   if (p) {
     $("phoneUrl").textContent = p.url || "phone server off";
+    const d = (p.device || {}).diag;
+    const perms = d && d.permissions ? Object.entries(d.permissions).map(([k, v]) => `${k} ${v}`).join(", ") : "–";
+    const generic = d && d.generic ? Object.entries(d.generic).map(([k, v]) => `${k}: ${v}`).join("; ") : "–";
     kv($("phoneInfo"), [["connected", yesno(p.connected)],
         ["clock sync", p.round_trip_ms === null ? "waiting" : `±${fmt(p.round_trip_ms / 2, 0)} ms (round trip ${fmt(p.round_trip_ms, 0)} ms)`],
-        ["samples received", p.received], ["sequence gaps", p.sequence_gaps]]);
+        ["samples received", p.received], ["sequence gaps", p.sequence_gaps],
+        ["phone motion source", d ? (d.source || "none yet") : "–"], ["sensor permission", perms],
+        ["motion events", d ? `${d.motion_events} (${d.empty_motion_events} empty)` : "–"], ["sensor API", generic]]);
   }
   if (s.recording) {
     $("rec").textContent = `● recording ${fmt(s.recording.elapsed_s, 0)} s · ${s.recording.counts.frames} frames`;

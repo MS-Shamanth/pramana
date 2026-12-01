@@ -7,7 +7,6 @@ import asyncio
 import json
 import logging
 import os
-import secrets
 import sys
 import time
 import warnings
@@ -42,7 +41,7 @@ def _resolve_session(settings: Settings, name: str) -> Path:
 
 
 def cmd_live(args: argparse.Namespace) -> int:
-    from .certs import ensure_certificate, lan_addresses
+    from .certs import ensure_certificate, lan_addresses, phone_token
     from .runtime import LiveRuntime
     from .server import serve
 
@@ -51,7 +50,7 @@ def cmd_live(args: argparse.Namespace) -> int:
     runtime = LiveRuntime(
         settings, camera=not args.no_camera, microphone=not args.no_mic, phone=not args.no_phone
     )
-    token = secrets.token_urlsafe(12)
+    token = phone_token(settings.paths.certs)
     cert = None
     phone_port = None
     if not args.no_phone:

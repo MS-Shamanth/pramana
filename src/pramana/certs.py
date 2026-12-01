@@ -18,6 +18,21 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 
+def phone_token(cert_dir: Path) -> str:
+    """The phone page's access token, kept across restarts so the phone reconnects by itself."""
+    import secrets
+
+    cert_dir.mkdir(parents=True, exist_ok=True)
+    path = cert_dir / "phone-token.txt"
+    if path.exists():
+        token = path.read_text(encoding="utf-8").strip()
+        if len(token) >= 16:
+            return token
+    token = secrets.token_urlsafe(16)
+    path.write_text(token, encoding="utf-8")
+    return token
+
+
 def lan_addresses() -> list[str]:
     """Private IPv4 addresses of this laptop, the most likely one first."""
     found: list[str] = []

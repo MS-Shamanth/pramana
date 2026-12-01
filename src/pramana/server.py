@@ -155,6 +155,10 @@ def create_phone_app(runtime: LiveRuntime, token: str) -> FastAPI:
                     hub.on_pong(connection, message["t0"], message["tp"], arrival)
                 elif kind == "hello":
                     hub.on_hello(connection, message)
+                elif kind == "diag":
+                    changed = hub.on_diag(connection, message)
+                    if changed is not None:
+                        log.info("phone sensor diagnostics: %s", changed)
         except (WebSocketDisconnect, RuntimeError, ValueError, KeyError):
             pass
         finally:

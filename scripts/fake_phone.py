@@ -45,6 +45,13 @@ async def run(url: str, seconds: float) -> None:
 
     async with websockets.connect(ws_url, **tls) as ws:
         await ws.send(json.dumps({"type": "hello", "ua": "fake phone", "secure": True}))
+        diag = {
+            "type": "diag", "secure": True, "deviceMotionEvent": True, "requestPermission": False,
+            "requestResult": None, "permissions": {"accelerometer": "granted"}, "generic": {},
+            "source": "devicemotion", "emitted": 1, "motionEvents": 1, "emptyMotionEvents": 0,
+            "genericReadings": 0,
+        }  # fmt: skip
+        await ws.send(json.dumps(diag))
         seq, sent, end = 0, 0, time.perf_counter() + seconds
 
         async def receive() -> None:

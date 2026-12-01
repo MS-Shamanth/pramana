@@ -99,6 +99,24 @@ class PhoneHub:
         if self.is_current(connection):
             self.device = {k: info.get(k) for k in ("ua", "secure", "screen")}
 
+    def on_diag(self, connection: int, info: dict) -> dict | None:
+        """Store the page's sensor diagnostics; return them if they changed (for logging)."""
+        if not self.is_current(connection):
+            return None
+        keys = ("secure", "deviceMotionEvent", "requestPermission", "requestResult", "permissions",
+                "generic", "source")  # fmt: skip
+        summary = {k: info.get(k) for k in keys}
+        summary["receiving"] = bool(info.get("emitted"))
+        summary["motion_events"] = info.get("motionEvents")
+        summary["empty_motion_events"] = info.get("emptyMotionEvents")
+        summary["generic_readings"] = info.get("genericReadings")
+        changed = {k: v for k, v in summary.items() if not k.endswith(("events", "readings"))}
+        previous = self.device.get("diag")
+        self.device["diag"] = summary
+        if previous is None or {k: previous.get(k) for k in changed} != changed:
+            return summary
+        return None
+
     def on_pong(self, connection: int, t0: float, tp_ms: float, t2: float) -> None:
         if self.is_current(connection):
             self.clock.add(float(t0), float(tp_ms) / 1000.0, t2)

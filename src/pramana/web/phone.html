@@ -14,10 +14,15 @@
   button { width: 100%; padding: 18px; font-size: 20px; font-weight: 600; border: 0; border-radius: 14px;
            background: #4f7cff; color: white; }
   button:disabled { background: #2b3757; color: #8fa3c7; }
+  button.secondary { background: #222c4d; border: 1px solid #2f3b64; font-size: 17px; padding: 14px; margin-top: 12px; }
   .status { margin: 20px 0; padding: 14px 16px; border-radius: 12px; background: #141b33; font-size: 17px; }
+  .help { margin: 0 0 16px; padding: 14px 16px; border-radius: 12px; background: #2a1d10; color: #ffe2b3;
+          font-size: 16px; line-height: 1.5; }
+  .help ol { margin: 8px 0 0 18px; padding: 0; }
   .ok { color: #6ee7a0; } .warn { color: #ffcf5c; } .bad { color: #ff7b7b; }
-  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; color: #c9d3ea; }
-  dt { color: #8fa3c7; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0 0 16px; color: #c9d3ea; }
+  dt { color: #8fa3c7; } dd { margin: 0; }
+  details { color: #8fa3c7; margin-top: 12px; } pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; }
   .hint { color: #8fa3c7; font-size: 15px; line-height: 1.5; }
   #pocket { position: fixed; inset: 0; background: #000; display: flex; flex-direction: column;
             align-items: center; justify-content: center; text-align: center; padding: 24px;
@@ -33,13 +38,18 @@
   <p class="tag">Phone motion sensor</p>
   <button id="start">Start</button>
   <div id="status" class="status">Tap Start, then put the phone in your pocket.</div>
+  <div id="help" class="help" hidden></div>
   <dl>
     <dt>Secure page</dt><dd id="secure"></dd>
     <dt>Connection</dt><dd id="conn">not started</dd>
+    <dt>Sensor permission</dt><dd id="perm">not checked yet</dd>
+    <dt>Motion source</dt><dd id="source">-</dd>
     <dt>Motion rate</dt><dd id="rate">-</dd>
     <dt>Samples sent</dt><dd id="sent">0</dd>
     <dt>Screen lock</dt><dd id="wake">-</dd>
   </dl>
+  <button id="retry" class="secondary" hidden>Try again</button>
+  <details><summary>Details for troubleshooting</summary><pre id="diag"></pre></details>
   <p class="hint">Keep this page open with the screen on. Pramana uses the phone's movement as
   evidence about you, the person carrying it. Nothing else on the phone is read.</p>
 </main>
@@ -52,13 +62,36 @@
 "use strict";
 const token = new URLSearchParams(location.search).get("k") || "";
 const $ = (id) => document.getElementById(id);
-let ws = null, running = false, seq = 0, batch = [], sent = 0, events = 0, lastEvents = 0;
-let wakeLock = null, holdTimer = null;
+const DEG = 180 / Math.PI;
+let ws = null, running = false, seq = 0, batch = [], sent = 0, emitted = 0, lastEmitted = 0;
+let wakeLock = null, holdTimer = null, source = null, startedAt = 0, healthySince = 0, pocketShown = false;
+let accel = null, lastLinear = null, lastGyro = null;
+const sensors = [];
+
+// Everything the page learns about motion support. Sent to the laptop so problems can be diagnosed.
+const diag = {
+  browser: navigator.userAgent,
+  secure: window.isSecureContext,
+  deviceMotionEvent: typeof DeviceMotionEvent !== "undefined",
+  requestPermission: typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function",
+  requestResult: null,
+  permissions: {},
+  motionEvents: 0,
+  emptyMotionEvents: 0,
+  generic: {},
+  genericReadings: 0,
+};
 
 $("secure").textContent = window.isSecureContext ? "yes" : "no (motion sensors are blocked)";
 $("secure").className = window.isSecureContext ? "ok" : "bad";
 
 function setStatus(text, cls) { $("status").textContent = text; $("status").className = "status " + (cls || ""); }
+function num(v) { return typeof v === "number" && Number.isFinite(v) ? v : null; }
+function isOpen() { return ws && ws.readyState === WebSocket.OPEN; }
+
+function sendDiag() {
+  if (isOpen()) ws.send(JSON.stringify({ type: "diag", ...diag, source, emitted, sent }));
+}
 
 function connect() {
   const scheme = location.protocol === "https:" ? "wss" : "ws";
@@ -68,6 +101,7 @@ function connect() {
     $("conn").textContent = "connected"; $("conn").className = "ok";
     ws.send(JSON.stringify({ type: "hello", ua: navigator.userAgent, secure: window.isSecureContext,
                              screen: `${screen.width}x${screen.height}` }));
+    sendDiag();
   };
   ws.onmessage = (event) => {
     const m = JSON.parse(event.data);
@@ -82,32 +116,155 @@ function connect() {
   };
 }
 
-function num(v) { return v === null || v === undefined || Number.isNaN(v) ? null : v; }
+function chooseSource(name) {
+  source = name;
+  $("source").textContent = name === "devicemotion" ? "DeviceMotion events" : "Generic Sensor API";
+  if (name === "devicemotion") {  // the other source is no longer needed: save battery
+    for (const s of sensors.splice(0)) { try { s.stop(); } catch (err) { /* already stopped */ } }
+  } else {
+    window.removeEventListener("devicemotion", onMotion);
+  }
+  sendDiag();
+}
 
+// Source 1: DeviceMotion events (acceleration with and without gravity, rotation rate in deg/s).
 function onMotion(e) {
+  diag.motionEvents++;
   const g = e.accelerationIncludingGravity, a = e.acceleration, r = e.rotationRate;
-  if (!g || num(g.x) === null) return;
-  events++;
+  if (!g || num(g.x) === null) { diag.emptyMotionEvents++; return; }
+  if (source === null) chooseSource("devicemotion");
+  if (source !== "devicemotion") return;
   batch.push([seq++, performance.timeOrigin + e.timeStamp, g.x, g.y, g.z,
               a ? num(a.x) : null, a ? num(a.y) : null, a ? num(a.z) : null,
               r ? num(r.alpha) : null, r ? num(r.beta) : null, r ? num(r.gamma) : null]);
+  emitted++;
+}
+
+// Source 2: the Generic Sensor API, used if DeviceMotion gives nothing within a second.
+function onAccelerometer() {
+  diag.genericReadings++;
+  if (source === null && performance.now() - startedAt > 1000) chooseSource("generic");
+  if (source !== "generic") return;
+  const l = lastLinear, w = lastGyro;  // gyroscope x, y, z (rad/s) -> beta, gamma, alpha (deg/s)
+  batch.push([seq++, performance.timeOrigin + accel.timestamp, accel.x, accel.y, accel.z,
+              l ? l[0] : null, l ? l[1] : null, l ? l[2] : null,
+              w ? w[2] * DEG : null, w ? w[0] * DEG : null, w ? w[1] * DEG : null]);
+  emitted++;
+}
+
+function startGenericSensors() {
+  for (const s of sensors.splice(0)) { try { s.stop(); } catch (err) { /* already stopped */ } }
+  const make = (className, label, onReading) => {
+    if (!(className in window)) { diag.generic[label] = "not supported"; return null; }
+    try {
+      const s = new window[className]({ frequency: 60 });
+      s.addEventListener("reading", () => onReading(s));
+      s.addEventListener("activate", () => { diag.generic[label] = "running"; });
+      s.addEventListener("error", (ev) => { diag.generic[label] = `${ev.error.name}: ${ev.error.message}`; sendDiag(); });
+      diag.generic[label] = "starting";
+      s.start();
+      sensors.push(s);
+      return s;
+    } catch (err) { diag.generic[label] = `${err.name}: ${err.message}`; return null; }
+  };
+  accel = make("Accelerometer", "accelerometer", () => onAccelerometer());
+  make("LinearAccelerationSensor", "linearAcceleration", (s) => { lastLinear = [s.x, s.y, s.z]; });
+  make("Gyroscope", "gyroscope", (s) => { lastGyro = [s.x, s.y, s.z]; });
+}
+
+function startSensors() {
+  window.removeEventListener("devicemotion", onMotion);
+  window.addEventListener("devicemotion", onMotion);
+  startGenericSensors();
+}
+
+function renderPermissions() {
+  const p = diag.permissions, values = Object.values(p);
+  let text = Object.entries(p).map(([k, v]) => `${k}: ${v}`).join(", ") || "not checked yet";
+  if (diag.requestResult) text += ` · request: ${diag.requestResult}`;
+  $("perm").textContent = text;
+  $("perm").className = values.includes("denied") || diag.requestResult === "denied" ? "bad"
+    : values.includes("prompt") ? "warn" : values.length ? "ok" : "";
+}
+
+async function checkPermissions() {
+  if (!navigator.permissions || !navigator.permissions.query) { diag.permissions.api = "not supported"; return; }
+  for (const name of ["accelerometer", "gyroscope"]) {
+    try {
+      const status = await navigator.permissions.query({ name });
+      diag.permissions[name] = status.state;
+      status.onchange = () => {
+        diag.permissions[name] = status.state;
+        renderPermissions(); sendDiag();
+        if (status.state === "granted" && running && !emitted) startSensors();
+      };
+    } catch (err) { diag.permissions[name] = "unknown"; }
+  }
+  renderPermissions();
+}
+
+function blocked() {
+  return Object.values(diag.permissions).includes("denied") || diag.requestResult === "denied"
+    || Object.values(diag.generic).some((v) => String(v).startsWith("NotAllowedError"));
+}
+
+function showHelp() {
+  let html;
+  if (!window.isSecureContext) {
+    html = "<b>This page is not secure, so the browser hides motion sensors.</b> Ask the laptop to switch to the HTTP fallback.";
+  } else if (Object.values(diag.permissions).includes("prompt")) {
+    html = "<b>Chrome needs your permission for motion sensors.</b><ol>" +
+      "<li>Tap <b>Try again</b>, then <b>Start</b>.</li>" +
+      "<li>When Chrome asks to use motion sensors, choose <b>Allow</b>.</li>" +
+      "<li>If Chrome does not ask: tap the <b>site settings icon</b> left of the web address and set <b>Motion sensors</b> to <b>Allow</b>.</li></ol>";
+  } else if (blocked()) {
+    html = "<b>Chrome is blocking motion sensors for this page.</b><ol>" +
+      "<li>Tap the <b>site settings icon</b> left of the web address (or Chrome <b>⋮</b> → <b>Settings</b> → <b>Site settings</b> → <b>Motion sensors</b>).</li>" +
+      "<li>Set <b>Motion sensors</b> to <b>Allow</b>.</li>" +
+      "<li>Come back here and tap <b>Try again</b>.</li></ol>";
+  } else if (diag.motionEvents === 0 && diag.genericReadings === 0) {
+    html = "<b>The browser is giving no motion data.</b><ol>" +
+      "<li>Make sure this page is open in <b>Chrome</b> itself, not inside a QR-scanner app (⋮ → Open in Chrome).</li>" +
+      "<li>Check Chrome <b>⋮</b> → <b>Settings</b> → <b>Site settings</b> → <b>Motion sensors</b> is allowed.</li>" +
+      "<li>Tap <b>Try again</b>. If it still fails, tell the laptop to use the HTTP fallback.</li></ol>";
+  } else {
+    html = "<b>Motion events arrive but contain no readings</b>, which usually means the sensor permission is blocked. " +
+      "Allow <b>Motion sensors</b> in Chrome's site settings, then tap <b>Try again</b>.";
+  }
+  $("help").innerHTML = html;
+  $("help").hidden = false;
+  $("retry").hidden = false;
+  setStatus("No motion data yet. See the steps below.", "bad");
 }
 
 setInterval(() => {
-  if (batch.length && ws && ws.readyState === WebSocket.OPEN) {
+  if (batch.length && isOpen()) {
     ws.send(JSON.stringify({ type: "motion", s: batch }));
     sent += batch.length;
   }
   batch = [];  // samples are never buffered: a disconnection is honestly reported as missing data
 }, 100);
 
+let ticks = 0;
 setInterval(() => {
-  const rate = events - lastEvents; lastEvents = events;
+  ticks++;
+  const rate = emitted - lastEmitted; lastEmitted = emitted;
   $("rate").textContent = running ? `${rate} per second` : "-";
   $("sent").textContent = sent;
-  $("pocketInfo").textContent = `${rate} samples per second · ${ws && ws.readyState === WebSocket.OPEN ? "connected" : "not connected"}`;
-  if (running && rate === 0) setStatus("No motion data: this browser is not delivering motion sensor events.", "bad");
-  else if (running && ws && ws.readyState === WebSocket.OPEN) setStatus("Sending motion data. You can put the phone in your pocket.", "ok");
+  $("diag").textContent = JSON.stringify({ ...diag, source, emitted, sent }, null, 1);
+  $("pocketInfo").textContent = `${rate} samples per second · ${isOpen() ? "connected" : "not connected"}`;
+  renderPermissions();
+  if (!running) return;
+  if (rate > 0 && isOpen()) {
+    $("help").hidden = true; $("retry").hidden = true;
+    setStatus("Sending motion data. You can put the phone in your pocket.", "ok");
+    healthySince = healthySince || performance.now();
+    if (!pocketShown && performance.now() - healthySince > 2000) { pocketShown = true; $("pocket").hidden = false; }
+  } else if (performance.now() - startedAt > 2500) {
+    healthySince = 0;
+    showHelp();
+  }
+  if (ticks % (emitted ? 10 : 3) === 0) sendDiag();
 }, 1000);
 
 async function keepAwake() {
@@ -124,24 +281,31 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && running) keepAwake();
 });
 
-$("start").addEventListener("click", async () => {
-  if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
-    try { await DeviceMotionEvent.requestPermission(); } catch (err) { /* iOS only */ }
-  }
+$("start").addEventListener("click", () => {
   running = true;
+  startedAt = performance.now();
   $("start").disabled = true; $("start").textContent = "Running";
-  window.addEventListener("devicemotion", onMotion);
+  startSensors();  // inside the tap, so Chrome can ask for permission if it needs to
+  if (diag.requestPermission) {
+    DeviceMotionEvent.requestPermission()
+      .then((result) => { diag.requestResult = result; if (result === "granted" && !emitted) startSensors(); })
+      .catch((err) => { diag.requestResult = `${err.name}: ${err.message}`; })
+      .finally(() => { renderPermissions(); sendDiag(); });
+  }
   connect();
-  await keepAwake();
-  try { await document.documentElement.requestFullscreen(); } catch (err) { /* optional */ }
-  setTimeout(() => { if (running) $("pocket").hidden = false; }, 1500);
+  keepAwake();
+  checkPermissions();
 });
+
+$("retry").addEventListener("click", () => location.reload());
 
 // Pocket mode: a black screen that ignores touches, except a 2-second hold to exit.
 $("pocket").addEventListener("pointerdown", () => { holdTimer = setTimeout(() => { $("pocket").hidden = true; }, 2000); });
 for (const name of ["pointerup", "pointercancel", "pointerleave"]) {
   $("pocket").addEventListener(name, () => clearTimeout(holdTimer));
 }
+
+checkPermissions();
 </script>
 </body>
 </html>
