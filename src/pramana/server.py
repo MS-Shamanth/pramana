@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import io
+import json
 import logging
 import secrets
 from importlib import resources
@@ -76,6 +77,15 @@ def create_dashboard_app(runtime: LiveRuntime) -> FastAPI:
     @app.get("/api/state")
     def state() -> dict:
         return runtime.snapshot()
+
+    @app.get("/api/results")
+    def results() -> dict:
+        """The latest experiment summary (`pramana evaluate`), if one exists."""
+        path = runtime.settings.paths.root / "docs" / "results" / "experiments.json"
+        if not path.exists():
+            return {"available": False}
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {"available": True, "sessions": data.get("sessions"), "summary": data.get("summary")}
 
     @app.post("/api/failure")
     def failure(request: FailureRequest) -> dict:

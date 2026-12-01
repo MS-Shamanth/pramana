@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FactCard } from "./components/FactCard";
 import { CameraView, MotionPanel, PhonePanel, Revalidations, SoundPanel } from "./components/Panels";
+import { Results } from "./components/Results";
 import { SensorPanel } from "./components/Sensors";
 import { Timeline } from "./components/Timeline";
 import { seconds } from "./labels";
@@ -92,6 +93,7 @@ export default function App() {
             </h2>
             <Timeline history={history} facts={facts} now={snapshot.t} />
           </section>
+          <Results />
         </div>
         <aside className="side-col">
           <CameraView health={snapshot.health.camera} vision={snapshot.vision} />

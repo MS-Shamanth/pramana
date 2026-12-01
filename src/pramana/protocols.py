@@ -29,7 +29,13 @@ BASE = {
 
 
 def _step(
-    step_id: str, seconds: int, text: str, call_back: bool = False, extra: str = "", **labels
+    step_id: str,
+    seconds: int,
+    text: str,
+    call_back: bool = False,
+    extra: str = "",
+    failures: dict[str, str | None] | None = None,
+    **labels,
 ) -> dict:
     unknown = set(labels) - set(BASE)
     if unknown:
@@ -40,6 +46,8 @@ def _step(
         "text": text,
         "extra": extra,  # optional material shown under the instruction (text to read aloud)
         "call_back": call_back,  # two beeps: the participant may be away from the screen
+        # failures to switch on (kind) or off (None) when the step starts, for demo scripts
+        "failures": failures or {},
         "labels": {**BASE, **labels},
     }
 
@@ -93,6 +101,57 @@ HELPER = [
     _step("after_visitor", 20, "Sit still in silence."),
 ]
 
+DEMO = [
+    _step("demo_type", 20, "Type normally. Every fact should be observed.", typing=True),
+    _step(
+        "demo_camera_off",
+        25,
+        "Keep typing. The camera is now switched off: watch the facts "
+        "turn from observed to inferred.",
+        typing=True,
+        failures={"camera": "blackout"},
+    ),  # fmt: skip
+    _step(
+        "demo_camera_back",
+        15,
+        "Keep typing. The camera is back: Pramana checks what it inferred.",
+        typing=True,
+        failures={"camera": None},
+    ),  # fmt: skip
+    _step(
+        "demo_mic_off",
+        20,
+        "Stop typing and read this aloud. The microphone is now silent: speech becomes unknown.",
+        extra=READ_ALOUD,
+        speaking=True,
+        failures={"microphone": "silence"},
+    ),  # fmt: skip
+    _step(
+        "demo_mic_back",
+        12,
+        "Keep reading aloud. The microphone is back.",
+        extra=READ_ALOUD,
+        speaking=True,
+        failures={"microphone": None},
+    ),  # fmt: skip
+    _step(
+        "demo_walk",
+        30,
+        "Stand up and walk out of view with the phone in your pocket. Come "
+        "back when you hear two beeps.",
+        at_desk=False,
+        movement="walking",
+    ),  # fmt: skip
+    _step(
+        "demo_phone_off",
+        20,
+        "Sit down and stay still. The phone is now disconnected.",
+        call_back=True,
+        failures={"phone": "dropout"},
+    ),  # fmt: skip
+    _step("demo_phone_back", 12, "Stay still. The phone is back.", failures={"phone": None}),
+]
+
 PROTOCOLS = {
     "workspace": {
         "title": "Workspace activities, alone (about 6 minutes)",
@@ -101,6 +160,10 @@ PROTOCOLS = {
     "workspace_helper": {
         "title": "Workspace activities with a helper (about 7 minutes)",
         "steps": WORKSPACE + HELPER,
+    },
+    "demo": {
+        "title": "Demo: each sensor fails in turn (about 2.5 minutes)",
+        "steps": DEMO,
     },
 }
 

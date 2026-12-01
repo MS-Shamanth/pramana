@@ -148,6 +148,9 @@ async function runStep(name, step, index, total, nextStep) {
   $("extra").hidden = !step.extra; $("extra").textContent = step.extra || "";
   $("next").innerHTML = nextStep ? `Next: <b>${nextStep.text}</b>` : "Last step";
   await api("/api/step", { protocol: name, step: step.id, index });
+  for (const [sensor, kind] of Object.entries(step.failures || {})) {
+    await api("/api/failure", { sensor, kind });  // demo scripts break and restore sensors
+  }
   if (step.call_back) callBack(); else chime();
   const end = performance.now() + step.seconds * 1000;
   while (!abortRequested) {
@@ -170,6 +173,9 @@ $("begin").onclick = async () => {
     for (let i = 0; i < p.steps.length && !abortRequested; i++) await runStep(name, p.steps[i], i, p.steps.length, p.steps[i + 1]);
     await api("/api/step", { protocol: name, step: abortRequested ? "abort" : "end" });
   } catch (err) { $("notice").textContent = "Problem during recording: " + err.message; }
+  for (const sensor of ["camera", "microphone", "phone"]) {
+    try { await api("/api/failure", { sensor, kind: null }); } catch (err) { /* nothing to clear */ }
+  }
   let saved = null;
   try { saved = (await api("/api/recording", { action: "stop" })).dir; } catch (err) { /* already stopped */ }
   running = false;
