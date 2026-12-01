@@ -104,7 +104,7 @@ class PhoneHub:
         if not self.is_current(connection):
             return None
         keys = ("secure", "deviceMotionEvent", "requestPermission", "requestResult", "permissions",
-                "generic", "source")  # fmt: skip
+                "generic", "source", "wake", "visibility")  # fmt: skip
         summary = {k: info.get(k) for k in keys}
         summary["receiving"] = bool(info.get("emitted"))
         summary["motion_events"] = info.get("motionEvents")

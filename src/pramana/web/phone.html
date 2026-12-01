@@ -80,6 +80,8 @@ const diag = {
   emptyMotionEvents: 0,
   generic: {},
   genericReadings: 0,
+  wake: "not requested",  // the screen wake lock: held, released, not supported or failed
+  visibility: document.visibilityState,  // "hidden" when the screen is off or Chrome is not in front
 };
 
 $("secure").textContent = window.isSecureContext ? "yes" : "no (motion sensors are blocked)";
@@ -272,12 +274,26 @@ async function keepAwake() {
     if ("wakeLock" in navigator) {
       wakeLock = await navigator.wakeLock.request("screen");
       $("wake").textContent = "screen kept on"; $("wake").className = "ok";
-      wakeLock.addEventListener("release", () => { $("wake").textContent = "released"; $("wake").className = "warn"; });
-    } else { $("wake").textContent = "not supported: keep the screen on manually"; $("wake").className = "warn"; }
-  } catch (err) { $("wake").textContent = "failed: " + err.message; $("wake").className = "warn"; }
+      diag.wake = "held";
+      wakeLock.addEventListener("release", () => {
+        $("wake").textContent = "released"; $("wake").className = "warn";
+        diag.wake = "released"; sendDiag();
+      });
+    } else {
+      $("wake").textContent = "not supported: set the phone's screen timeout to 10 minutes or more"; $("wake").className = "warn";
+      diag.wake = "not supported";
+    }
+  } catch (err) {
+    $("wake").textContent = `failed (${err.message}): set the phone's screen timeout to 10 minutes or more, and turn battery saver off`;
+    $("wake").className = "warn";
+    diag.wake = `failed: ${err.name}`;
+  }
+  sendDiag();
 }
 
 document.addEventListener("visibilitychange", () => {
+  diag.visibility = document.visibilityState;
+  sendDiag();  // tell the laptop at once: a hidden page (screen off, other app) stops sending motion
   if (document.visibilityState === "visible" && running) keepAwake();
 });
 

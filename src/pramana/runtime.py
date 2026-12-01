@@ -75,6 +75,10 @@ class LiveRuntime:
         self._preview_lock = threading.Lock()
         self.phone_url: str | None = None
         self.current_step: dict | None = None  # the guided-recording step running now
+        # A timeout tick and a timeline restart never interleave: without this, a tick computed
+        # just before a recording starts (on the old timeline) could run just after it, jumping
+        # the scene engine and the timeouts minutes ahead on the new timeline (seen in s1).
+        self._timeline_lock = threading.Lock()
 
         self.camera = CameraSource(settings.camera, self._enqueue_frame) if camera else None
         self.microphone = (
@@ -196,7 +200,8 @@ class LiveRuntime:
 
     def _tick_loop(self) -> None:
         while not self._stop.wait(self.settings.tick_s):
-            self.pipeline.tick(self._rel(now()))
+            with self._timeline_lock:  # the time is read and used on the same timeline
+                self.pipeline.tick(self._rel(now()))
 
     # ----- outputs ----------------------------------------------------------------------
     def _on_record(self, record: dict) -> None:
@@ -247,6 +252,10 @@ class LiveRuntime:
         return [self.pipeline.locks[s] for s in SENSORS]
 
     def start_recording(self, name: str | None = None) -> str:
+        with self._timeline_lock:  # lock order: timeline, then the sensors (as in a tick)
+            return self._start_recording(name)
+
+    def _start_recording(self, name: str | None) -> str:
         locks = self._all_locks()
         for lock in locks:
             lock.acquire()

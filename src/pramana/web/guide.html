@@ -46,6 +46,8 @@
   .done { font-size: 22px; } .warn { color: var(--deg); } .bad { color: var(--fail); } .good { color: var(--ok); }
   .footer { display: flex; justify-content: center; gap: 12px; margin-top: 22px; }
   #notice { margin-top: 14px; min-height: 22px; }
+  .alert { max-width: 760px; margin: 16px auto 0; padding: 14px 18px; border-radius: 12px; text-align: left;
+           background: #3a1820; border: 1px solid #5c2430; color: #ffb4b4; font-size: 18px; line-height: 1.45; font-weight: 600; }
   #pad { display: block; width: 100%; max-width: 760px; margin: 18px auto 0; resize: vertical; background: #0b1124; color: var(--text);
          border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 16px; }
 </style>
@@ -78,6 +80,7 @@
     <div class="timer" id="timer">0</div>
     <div class="bar"><span id="progress"></span></div>
     <div class="next" id="next"></div>
+    <div class="alert" id="alert" role="alert" hidden></div>
     <textarea id="pad" rows="4" spellcheck="false" aria-label="Typing box"
       placeholder="Type here when a step asks you to type. Nothing you type is saved."></textarea>
     <div class="footer"><button class="danger" id="abort">Stop early</button></div>
@@ -138,9 +141,36 @@ function renderPreview() {
     `<div><span></span><span>Total about ${Math.round(p.total_s / 60)} minutes</span></div>`;
 }
 
+// During a recording, warn at once when a sensor fails by itself (not one the script switches off),
+// so a phone whose screen turned off is noticed now instead of after the session.
+const failedSince = {};
+let lastAlertTone = 0;
+function renderAlert(s) {
+  const now = performance.now();
+  const broken = ["camera", "microphone", "phone"].filter((k) => {
+    const failing = running && s.health[k].status === "FAILED" && !(s.failures || {})[k];
+    if (!failing) { delete failedSince[k]; return false; }
+    failedSince[k] = failedSince[k] || now;
+    return now - failedSince[k] > 2000;  // ignore the moment a sensor takes to come back
+  });
+  if (!broken.length) { $("alert").hidden = true; return; }
+  const text = broken.map((k) => {
+    if (k === "phone") {
+      const d = (s.phone && s.phone.device && s.phone.device.diag) || {};
+      return d.visibility === "hidden"
+        ? "The phone's screen turned off (or Chrome left the front), so it stopped sending motion. Take it out, unlock it, open the Pramana page and tap Start if asked, then put it back."
+        : "The phone stopped sending motion. Check that the Pramana page is still open on the phone and its screen is on.";
+    }
+    return `The ${k} has failed (${s.health[k].reasons.join(", ").replaceAll("_", " ")}).`;
+  }).join(" ");
+  $("alert").textContent = `${text} The recording carries on; fix it and continue with the step.`;
+  $("alert").hidden = false;
+  if (now - lastAlertTone > 20000) { lastAlertTone = now; tone(330, 0, 0.4); tone(330, 0.5, 0.4); }
+}
+
 function connect() {
   const ws = new WebSocket(`ws://${location.host}/ws/state`);
-  ws.onmessage = (e) => { state = JSON.parse(e.data); renderChips(state); renderChecks(state); };
+  ws.onmessage = (e) => { state = JSON.parse(e.data); renderChips(state); renderChecks(state); renderAlert(state); };
   ws.onclose = () => setTimeout(connect, 1000);
 }
 

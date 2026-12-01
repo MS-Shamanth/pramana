@@ -83,6 +83,16 @@ Tagged `v0.25`. The exact-replay check with all three sensors runs on the first 
   - `pramana train` crashed writing its cache, because real perception records hold numpy numbers, and a half-written cache was left behind for the next run. The cache is now converted first and written atomically (a test covers it).
   - Replay was exact for perception (2,313 frames, 305 sound windows and 265 motion windows identical) but the scene differed at 1 of 307 steps, the moment the microphone failure began. The scene engine used the sensor health *at the moment a step was computed*, which depends on how far each sensor thread had got. It now uses each sensor's health *at the step's own time*, and timeouts are dated when they happened (last item + timeout) rather than when a tick noticed them.
 
+**First real guided session (s1, workspace script, 351 s).** The phone page stopped sending motion 128 s in (the phone's screen most likely turned off in the pocket), so there is no phone data for the walk, the phone-on-table and the fidget steps. Pramana marked the phone FAILED 0.8 s after its last sample. `scripts/session_report.py` compares what each sensor perceived with each step's labels:
+
+- The camera saw the participant at the desk in 95–100% of frames when seated, and in 8% of the walk-away step.
+- The microphone heard music in most of the session, and speech for 18 s of the silent "read" step. Typing was faint: the typing class averaged 3% while typing alone, 11–16% in later typing steps.
+- With rule-based evidence models (nothing trained yet), Pramana was right 97% of the time about being at the desk and 87% about speech, with 0 status errors in all four conditions.
+
+`pramana check-replay` on s1 showed identical perception (3,753 frames, 699 sound windows, 252 motion windows) but a different scene at the start, which revealed a race. A timeout tick computed on the old timeline ran just after the recording reset the timeline, so the live scene and timeouts jumped 144 s ahead. The replay was unaffected and is the correct one. Ticks and recording starts are now serialised (`scripts/restart_race_check.py`: 10 of 10 test starts were clean; the race was rare, so this checks the fix does no harm rather than proving it).
+
+The guide page now warns, with a sound, when a sensor fails by itself during a recording, and the phone page reports whether its screen wake lock is held and whether the page is hidden.
+
 **Exact replay with all three sensors** (`scripts/replay_exactness_check.py`, the Day 1 check that waited for a three-sensor recording): a 39 s recording with the camera, microphone and a scripted fake phone, during which the microphone went silent, the camera was blacked out, the phone dropped out, the microphone got noisy and the camera froze. Live run vs replay: 587 frames, 75 sound windows, 67 motion windows, 13 health changes and 77 scene steps, all identical, maximum difference 0. The recording was deleted afterwards.
 
 ### Measured
