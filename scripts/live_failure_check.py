@@ -15,11 +15,11 @@ import urllib.request
 BASE = "http://127.0.0.1:8000"
 
 
-def call(path: str, body: dict | None = None) -> dict:
+def call(path: str, body: dict | None = None, timeout: float = 10) -> dict:
     data = None if body is None else json.dumps(body).encode()
     request = urllib.request.Request(BASE + path, data=data, method="POST" if body else "GET")
     request.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(request, timeout=10) as response:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.loads(response.read())
 
 

@@ -1,5 +1,6 @@
 """The Ask Pramana checker blocks answers that claim a sense the facts do not support."""
 
+from pramana import agent
 from pramana.agent import ask, fallback_answer, unsupported_claims
 
 
@@ -38,7 +39,8 @@ def test_fallback_uses_the_facts_own_statements():
     assert "Currently failed: camera." in answer
 
 
-def test_without_a_language_model_the_answer_comes_from_the_facts():
-    result = ask("Is anyone talking?", snapshot(), model="model-that-does-not-exist", timeout_s=2)
+def test_without_a_language_model_the_answer_comes_from_the_facts(monkeypatch):
+    monkeypatch.setattr(agent, "OLLAMA", "http://127.0.0.1:9")  # nothing listens there
+    result = ask("Is anyone talking?", snapshot(), timeout_s=2)
     assert result["source"] == "facts"
     assert "Nobody is speaking." in result["answer"]

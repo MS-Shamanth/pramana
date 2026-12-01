@@ -10,6 +10,7 @@ from dataclasses import replace
 import cv2
 import numpy as np
 
+from . import agent
 from .config import Settings
 from .failures import FAILURE_KINDS, Episode, FailureInjector
 from .imaging import encode_jpeg, jpeg_roundtrip
@@ -19,10 +20,9 @@ from .recording import SessionWriter
 from .sensors import CameraSource, MicrophoneSource
 from .timebase import now
 from .types import AudioChunk, MotionSample, jsonable
+from .voice import VoiceInput
 
 log = logging.getLogger(__name__)
-
-STATUS_COLOURS = {"OK": (80, 200, 80), "DEGRADED": (0, 190, 255), "FAILED": (60, 60, 230)}
 
 
 class LiveRuntime:
@@ -56,6 +56,10 @@ class LiveRuntime:
             self.audio.warmup()
         self.injector = FailureInjector(on_change=self._on_failure_change)
         self.pipeline = Pipeline(settings, self.vision, self.audio, self.injector, self._on_record)
+        self.voice: VoiceInput | None = None
+        if microphone:
+            self.voice = VoiceInput()  # Whisper loads on the first spoken question
+            self.pipeline.on_heard = self.voice.feed
         self.t0 = now()
         self.writer: SessionWriter | None = None
         self._frame_index = 0
@@ -334,6 +338,8 @@ class LiveRuntime:
                     else None
                 ),
                 "frames_dropped": self.frames_dropped,
+                "assistant": dict(agent.status),
+                "voice": self.voice.info() if self.voice else None,
             }
         )
 

@@ -43,6 +43,9 @@ class Pipeline:
         self.motion = MotionPerception(settings.motion)
         self.injector = injector
         self.sink = sink
+        # Receives the audio the pipeline perceives (after failure injection); used live for
+        # spoken questions. It only reads, so it cannot change any output.
+        self.on_heard: Callable[[np.ndarray], None] | None = None
         # One lock per stream: the stream's worker and the timeout ticks never run at once.
         self.locks = {s: threading.RLock() for s in SENSORS}
         self._scene_lock = threading.Lock()
@@ -109,6 +112,8 @@ class Pipeline:
             perceived = self.injector.audio(chunk)
             if perceived is None:
                 return
+            if self.on_heard is not None:
+                self.on_heard(perceived.samples)
             self._emit_health(self.mic_health.update(perceived))
             if self.audio is not None:
                 for record in self.audio.process(perceived):

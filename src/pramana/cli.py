@@ -72,6 +72,17 @@ def cmd_live(args: argparse.Namespace) -> int:
     runtime.start()
     if args.record:
         runtime.start_recording(args.record)
+    if not args.no_assistant:
+        import threading
+
+        from .agent import warm_up
+
+        def load_assistant() -> None:
+            if runtime.voice is not None:
+                runtime.voice.load()  # Whisper first: about 15 s, then Gemma's minute from disk
+            warm_up()
+
+        threading.Thread(target=load_assistant, name="assistant-warm-up", daemon=True).start()
 
     print()
     print(f"  Dashboard:  http://127.0.0.1:{settings.server.dashboard_port}")
@@ -213,6 +224,11 @@ def main(argv: list[str] | None = None) -> int:
         help="serve the phone page over plain HTTP on port 8080 (fallback, see README)",
     )
     live.add_argument("--record", metavar="NAME", help="start recording immediately")
+    live.add_argument(
+        "--no-assistant",
+        action="store_true",
+        help="do not load the local language model for Ask Pramana (answers come from the facts)",
+    )
     live.set_defaults(func=cmd_live)
 
     replay = sub.add_parser("replay", help="replay a recorded session through the pipeline")

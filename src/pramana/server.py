@@ -14,8 +14,11 @@ import io
 import json
 import logging
 import secrets
+import threading
+import time
 from importlib import resources
 from pathlib import Path
+from typing import Literal
 
 import qrcode
 import qrcode.image.svg
@@ -57,6 +60,10 @@ class AskRequest(BaseModel):
     question: str
 
 
+class ListenRequest(BaseModel):
+    action: Literal["start", "stop", "cancel"]
+
+
 APP_DIR = Path(__file__).resolve().parent / "web" / "app"  # built React dashboard (dashboard/)
 
 
@@ -94,6 +101,46 @@ def create_dashboard_app(runtime: LiveRuntime) -> FastAPI:
 
         snapshot = runtime.snapshot()
         return await asyncio.to_thread(ask_model, request.question, snapshot)
+
+    @app.post("/api/listen")
+    async def listen(request: ListenRequest) -> dict:
+        """Spoken questions: start listening, then stop and answer (see pramana.voice)."""
+        from .agent import ask as ask_model
+        from .voice import level_dbfs
+
+        voice = runtime.voice
+        if voice is None:
+            raise HTTPException(409, "the microphone is switched off (pramana live --no-mic)")
+        if request.action == "start":
+            voice.start()
+            if voice.state == "not loaded":
+                threading.Thread(target=voice.load, name="whisper-load", daemon=True).start()
+            return {"listening": True}
+        audio, listened = voice.stop()
+        if request.action == "cancel":
+            return {"listening": False}
+        started = time.monotonic()
+        try:
+            question = await asyncio.to_thread(voice.transcribe, audio)
+        except RuntimeError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        heard_s = round(time.monotonic() - started, 2)
+        level = round(level_dbfs(audio), 1) if len(audio) else None
+        log.info("voice question: %.1f s of audio at %s dBFS -> %r", len(audio) / 16000, level,
+                 question)  # fmt: skip
+        snapshot = runtime.snapshot()
+        if not question:
+            mic = snapshot["health"]["microphone"]
+            if mic["status"] == "FAILED":
+                why = ", ".join(r.replace("_", " ") for r in mic["reasons"]) or "failed"
+                answer = (f"My microphone has failed ({why}), so I could not hear your question. "
+                          "Please type it instead.")  # fmt: skip
+            else:
+                answer = "I did not hear a question. Please try again, or type it."
+            return {"question": "", "answer": answer, "source": "voice", "heard_s": heard_s,
+                    "listened_s": round(listened, 1), "level_dbfs": level}  # fmt: skip
+        reply = await asyncio.to_thread(ask_model, question, snapshot)
+        return reply | {"question": question, "heard_s": heard_s, "level_dbfs": level}
 
     @app.get("/api/results")
     def results() -> dict:
