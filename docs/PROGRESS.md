@@ -60,3 +60,30 @@ Tagged `v0.25`. The exact-replay check with all three sensors runs on the first 
 - **Scene engine** (`pramana/scene/`): six states fused from whichever sensors are available, each fact labelled observed, inferred, remembered or unknown with a probability, an interval, evidence and a statement; memory that fades at each state's own pace; gradual trust and revalidation after a recovery. 8 tests on scripted inputs check the rules, for example that a fact is never observed without a healthy direct sensor, that typing becomes "Typing-like sound detected. Someone is probably typing nearby. Visual confirmation unavailable." when the camera fails, and that speech becomes unknown when the microphone fails.
 - **Training and experiments** (`pramana/learn/`, `pramana train`, `pramana evaluate`): labelled examples from guided recordings, one evidence model per state and sensor, and leave-one-session-out experiments for all four conditions against the three baselines. Tested end to end on a synthetic session; it waits for real recordings.
 - **New dashboard** (`dashboard/`, React and TypeScript): fact cards styled by how each fact is known, a two-minute timeline, recovery checks, sensor health with failure buttons, sound, motion and phone panels.
+- **Ask Pramana** (P1 #3): typed or spoken questions, answered on the laptop by Gemma 4 `e2b` through Ollama from the current facts only. A checker blocks any answer that claims a sense with nothing observed, or that states an inferred, remembered or unknown fact without a hedge; the fallback is the facts' own statements, which are tested never to trip the checker.
+- **Voice questions:** Whisper `small.en` on the GPU, fed by Pramana's own microphone stream after failure injection, so a failed microphone cannot hear questions either and Pramana says so.
+- **Spoken updates** (P1 #1): with **Speak** on, the dashboard says which sensor failed or came back, which facts became inferred, remembered or unknown, and what the recovery checks found, with captions on screen.
+- **MCP server** (P1 #4): `pramana mcp` on the MCP Python SDK 2.3, five read-only tools (scene, sensor health, one fact's evidence, recovery checks, recent changes).
+- **Replay without sensors:** `pramana export-replay` saves what the dashboard shows every 0.5 s (no images, no audio; people as pose keypoints), the dashboard plays it with play, pause, seek and the script step on screen (`pramana demo`, or `?replay=demo`), and `npm run build:pages` builds a static version for GitHub Pages. The included replay is the demo script with synthetic inputs.
+- **Calibration** (Day 3 work, started early): `pramana evaluate` now reports ECE, Brier score and a reliability table per condition for Pramana's held-out probabilities, before and after a temperature fitted on the other sessions only (cross-fitted). The dashboard's results view draws the reliability charts. Checked on synthetic sessions; real numbers wait for the recordings.
+
+### Fixes from live testing
+
+- **Phantom person:** in an empty room YOLO26 returned a 0.11-confidence "person" covering the frame. People below 0.4 confidence are now ignored, and the camera preview draws only the people Pramana counts.
+- **Facts turning unknown while sensors worked:** the engine kept only the newest sound and motion record, which was often newer than the 0.5 s step being computed, so the step saw no evidence. It now keeps a short history per sensor and uses the latest record at or before each step.
+- **Phone reported stuck while lying still:** a phone on a table repeats identical readings for a few seconds. "Stuck" now needs 5 s (300 samples) of identical readings instead of 0.5 s.
+- **Gemma 4 thinks before answering by default:** a one-sentence reply took 130 tokens. Ask Pramana now turns thinking off (8 tokens for the same reply) and keeps the model loaded for an hour.
+- **Phone disconnects:** connecting and disconnecting a phone twice (the fake phone) left the server running; the earlier unexplained exit did not happen again.
+
+### Measured
+
+| What | Result |
+|---|---|
+| Motion features on public phone data (UCI HAR, 30 people, waist-worn phone; walking vs not walking; `scripts/validate_motion_har.py`) | balanced accuracy 0.996 on the 9 test subjects (2,947 windows), 0.990 on the 21 training subjects; rules only, nothing trained on this data |
+| Gemma 4 `e2b` answers (Ollama, thinking off, model loaded) | 0.2–0.5 s, occasionally about 2 s |
+| Gemma 4 `e2b` first load | 52 s the first time from disk, 3 s afterwards |
+| Whisper `small.en` | loads in 15 s cold, 3 s afterwards; 0.11–0.14 s to transcribe 1.6–2.4 s questions; the four questions spoken by Windows' built-in voice came back word for word (`scripts/voice_check.py`) |
+| GPU memory with YOLO26, AST, Whisper and Gemma 4 all loaded | 3.9 GB of 8 GB; YOLO26 29 ms per frame and AST 38 ms per window at the same time |
+| Ask Pramana at four moments of the demo replay (7 questions each: all sensors working, camera failed, microphone failed, phone failed; `scripts/ask_eval.py`) | the checker blocked 2 of 28 Gemma drafts, both overclaims with the microphone failed ("No, there is no speech" while speech was unknown; "You are not typing" while typing was unknown), and the facts' statements answered instead; the 26 accepted answers were reviewed by hand and none states more than its facts; median answer time 0.3 s (`docs/results/ask_pramana.md`) |
+
+**Not yet confirmed:** a spoken question through the laptop speaker did not reach the microphone loud enough (the speech peaked 6 dB above the room), so voice input still needs a test with a real voice.

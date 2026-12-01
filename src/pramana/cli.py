@@ -218,7 +218,8 @@ def cmd_demo(args: argparse.Namespace) -> int:
     app.get("/")(lambda: FileResponse(APP_DIR / "index.html"))
     url = f"http://127.0.0.1:{args.port}/?replay={args.name}"
     print(f"Replay: {url}  (Ctrl+C to stop)", flush=True)
-    threading.Timer(1.5, webbrowser.open, (url,)).start()
+    if not args.no_browser:
+        threading.Timer(1.5, webbrowser.open, (url,)).start()
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
     return 0
 
@@ -301,6 +302,7 @@ def main(argv: list[str] | None = None) -> int:
     demo = sub.add_parser("demo", help="watch the demo replay in the browser (no sensors needed)")
     demo.add_argument("name", nargs="?", default="demo", help="replay name (default: demo)")
     demo.add_argument("--port", type=int, default=8000)
+    demo.add_argument("--no-browser", action="store_true", help="do not open a browser window")
     demo.set_defaults(func=cmd_demo)
 
     evaluate = sub.add_parser("evaluate", help="run the experiments (leave one session out)")

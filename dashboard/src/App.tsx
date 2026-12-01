@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Ask } from "./components/Ask";
 import { FactCard } from "./components/FactCard";
 import { CameraView, MotionPanel, PhonePanel, Revalidations, SoundPanel } from "./components/Panels";
@@ -101,6 +101,9 @@ function TopBar({
         <a className="button ghost" href="/guide">
           Guided recording
         </a>
+        <a className="button ghost" href="/?replay=demo" title="The demo script as a replay with synthetic inputs (no sensors used)">
+          Demo replay
+        </a>
         <span className={connected ? "conn on" : "conn"}>{connected ? "live" : "offline"}</span>
       </div>
     </header>
@@ -197,13 +200,32 @@ function ReplayApp({ name }: { name: string }) {
   const { snapshot, history, controls, error } = useReplay(name);
   const [speak, setSpeak] = useSpeakSetting();
   useSpokenUpdates(snapshot, speak);
+  const keys = useRef(controls);
+  keys.current = controls;
+  useEffect(() => {
+    // Space plays or pauses; the arrow keys jump 5 s (not while typing a question)
+    const onKey = (e: KeyboardEvent) => {
+      const c = keys.current;
+      if (!c || (e.target as HTMLElement).closest("input, textarea, button")) return;
+      const step = Math.round(5 / c.file.meta.dt);
+      if (e.key === " ") c.play(!c.playing);
+      else if (e.key === "ArrowRight") c.seek(c.index + step);
+      else if (e.key === "ArrowLeft") c.seek(c.index - step);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <div className="app">
       <header className="topbar">
         <Brand />
         <Legend />
         <div className="actions">
-          <span className="tag">replay · {controls?.file.meta.synthetic ? "synthetic inputs" : "recorded session"}</span>
+          <span className="tag" title="Space: play or pause · ← →: 5 s back or forward">
+            replay · {controls?.file.meta.synthetic ? "synthetic inputs" : "recorded session"}
+          </span>
           <SpeakToggle speak={speak} setSpeak={setSpeak} />
           <a className="button ghost" href="https://github.com/MS-Shamanth/pramana">
             Source on GitHub
