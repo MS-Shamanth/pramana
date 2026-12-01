@@ -17,6 +17,10 @@ KEYPOINTS = (
 )  # fmt: skip
 KP = {name: i for i, name in enumerate(KEYPOINTS)}
 VISIBLE = 0.5  # keypoint confidence needed to count a body part as visible
+# Detections below this confidence are not counted as people. ByteTrack needs low-confidence
+# detections internally, but without tracks Ultralytics returns them as they are; in an empty
+# room a 0.11-confidence "person" covering the whole frame was seen on Day 2.
+MIN_PERSON_CONF = 0.4
 TORSO = (KP["nose"], KP["left_shoulder"], KP["right_shoulder"], KP["left_hip"], KP["right_hip"])
 
 
@@ -83,6 +87,8 @@ class VisionPerception:
                 kp_conf = result.keypoints.conf
                 kp_conf = kp_conf.cpu().numpy() if kp_conf is not None else None
             for j in range(len(xyxyn)):
+                if conf[j] < MIN_PERSON_CONF:
+                    continue
                 persons.append(
                     {
                         "id": int(ids[j]) if ids is not None else -1,

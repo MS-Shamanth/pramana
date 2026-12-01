@@ -66,7 +66,8 @@ class Fact:
     status: str
     statement: str
     evidence: list[dict]
-    unavailable: list[str]
+    unavailable: list[str]  # sensors for this state that have failed
+    silent: list[str]  # working sensors with nothing relevant to say right now
     since: float
     last_observed: float | None
 
@@ -82,6 +83,7 @@ class Fact:
             "statement": self.statement,
             "evidence": self.evidence,
             "unavailable": self.unavailable,
+            "silent": self.silent,
             "since": self.since,
             "last_observed": self.last_observed,
         }
@@ -280,7 +282,9 @@ class SceneEngine:
             # Name what is missing only when no direct way of observing the state is available.
             direct_sensors = sorted({s for d in spec.direct for s in d})
             missing_direct = [s for s in direct_sensors if s not in available]
-        unavailable = [s for s in spec.sensors if s not in used_sensors]
+        # Sensors that cannot help now (failed), and working ones with nothing relevant to say.
+        unavailable = [s for s in spec.sensors if health.get(s, Status.FAILED) == Status.FAILED]
+        silent = [s for s in spec.sensors if s not in used_sensors and s not in unavailable]
         evidence = [
             {"sensor": c.sensor, "text": c.text, "weight": round(c.weight, 2),
              "strength": round(c.strength, 2)}
@@ -300,15 +304,15 @@ class SceneEngine:
             statement=statement,
             evidence=evidence,
             unavailable=unavailable,
+            silent=silent,
             since=tracker.since,
             last_observed=tracker.last_observed,
         )
 
     @staticmethod
     def _statement(spec, status, top, p, supporting, against, missing_direct, tracker, t) -> str:
-        missing = " ".join(
-            f"{CONFIRMATION[s].capitalize()} confirmation unavailable." for s in missing_direct
-        )
+        senses = [CONFIRMATION[s] for s in missing_direct]
+        missing = f"{' and '.join(senses).capitalize()} confirmation unavailable." if senses else ""
         if status == "observed":
             return spec.certain[top]
         if status == "unknown":

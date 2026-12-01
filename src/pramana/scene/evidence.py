@@ -43,15 +43,25 @@ class Observations:
     audio: dict | None = None  # latest sound window: {"groups": {...}, "t": ...}
     motion: dict | None = None  # latest motion window (features, movement, carried)
     _frames: deque = field(default_factory=lambda: deque(maxlen=60))
+    # A few recent windows, because live updates run slightly behind the newest record.
+    _audio: deque = field(default_factory=lambda: deque(maxlen=8))
+    _motion: deque = field(default_factory=lambda: deque(maxlen=8))
 
     def add(self, record: dict) -> None:
         kind = record.get("k")
         if kind == "v":
             self._frames.append(record)
         elif kind == "a":
-            self.audio = record
+            self._audio.append(record)
         elif kind == "m":
-            self.motion = record
+            self._motion.append(record)
+
+    @staticmethod
+    def _latest(records: deque, t: float) -> dict | None:
+        for r in reversed(records):
+            if r["t"] <= t:
+                return r if t - FRESH_S < r["t"] else None
+        return None
 
     def at(self, t: float, window_s: float = 0.5) -> Observations:
         """A copy with only the evidence that is current at time ``t``."""
@@ -70,8 +80,8 @@ class Observations:
                 hand_near_face=sum(1 for f in present if f.get("hand_near_face")) / n,
                 motion=float(np.mean(motions)) if motions else None,
             )
-        audio = self.audio if self.audio and t - FRESH_S < self.audio["t"] <= t else None
-        motion = self.motion if self.motion and t - FRESH_S < self.motion["t"] <= t else None
+        audio = self._latest(self._audio, t)
+        motion = self._latest(self._motion, t)
         return Observations(t=t, vision=vision, audio=audio, motion=motion)
 
 
