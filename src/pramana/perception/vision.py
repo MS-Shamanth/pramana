@@ -80,6 +80,9 @@ class VisionPerception:
         if boxes is not None and len(boxes):
             xyxyn = boxes.xyxyn.cpu().numpy()
             conf = boxes.conf.cpu().numpy()
+            keep = np.flatnonzero(conf >= MIN_PERSON_CONF).tolist()
+            if len(keep) < len(conf):
+                self.last_result = result[keep]  # the preview draws only the people counted
             ids = boxes.id.cpu().numpy().astype(int) if boxes.id is not None else None
             kp_xy = kp_conf = None
             if result.keypoints is not None and len(result.keypoints):

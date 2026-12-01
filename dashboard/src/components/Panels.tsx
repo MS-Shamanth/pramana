@@ -51,7 +51,7 @@ export function SoundPanel({ audio }: { audio: Audio | null }) {
   );
 }
 
-export function MotionPanel({ motion }: { motion: Motion | null }) {
+export function MotionPanel({ motion, connected }: { motion: Motion | null; connected?: boolean }) {
   return (
     <section className="panel">
       <h2>Motion <span className="sub">phone in your pocket</span></h2>
@@ -69,7 +69,11 @@ export function MotionPanel({ motion }: { motion: Motion | null }) {
           <b>{fixed(motion.rot_rms, 0)} °/s</b>
         </div>
       ) : (
-        <p className="muted">No motion windows yet.</p>
+        <p className="muted">
+          {connected === false
+            ? "The phone is not connected. Scan the QR code in the Phone panel with Chrome on the phone, tap Start, then put it in your pocket."
+            : "Waiting for the first 2 s of motion…"}
+        </p>
       )}
     </section>
   );

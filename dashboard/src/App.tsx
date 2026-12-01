@@ -5,6 +5,7 @@ import { CameraView, MotionPanel, PhonePanel, Revalidations, SoundPanel } from "
 import { Results } from "./components/Results";
 import { SensorPanel } from "./components/Sensors";
 import { Timeline } from "./components/Timeline";
+import { SpeakerIcon } from "./icons";
 import { seconds } from "./labels";
 import { post, useLive } from "./live";
 import { speechAvailable, useCaption, useSpeakSetting, useSpokenUpdates } from "./speech";
@@ -67,7 +68,7 @@ function TopBar({
             title="Read out sensor failures, recoveries and how the facts changed (the browser's own voice; nothing leaves the laptop)"
             onClick={() => setSpeak(!speak)}
           >
-            {speak ? "🔊 Speaking" : "🔈 Speak"}
+            <SpeakerIcon on={speak} /> {speak ? "Speaking" : "Speak"}
           </button>
         )}
         {recording ? (
@@ -92,7 +93,7 @@ function Caption() {
   if (!text) return null;
   return (
     <div className="caption" role="status" aria-live="polite">
-      <span aria-hidden="true">🔊</span> {text}
+      <SpeakerIcon on /> {text}
     </div>
   );
 }
@@ -134,7 +135,7 @@ export default function App() {
           </section>
           <div className="two">
             <SoundPanel audio={snapshot.audio} />
-            <MotionPanel motion={snapshot.motion} />
+            <MotionPanel motion={snapshot.motion} connected={snapshot.phone?.connected} />
           </div>
           <Results />
         </div>

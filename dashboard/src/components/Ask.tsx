@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SensorIcon } from "../icons";
 import { post } from "../live";
 import { say } from "../speech";
 import type { Assistant, VoiceInfo } from "../types";
@@ -125,7 +126,7 @@ export function Ask({ assistant, voice, speak }: { assistant?: Assistant; voice?
           disabled={!voice || voice.state === "unavailable" || (busy !== null && busy !== "listening")}
           onClick={() => (busy === "listening" ? stopListening() : startListening())}
         >
-          {busy === "listening" ? `■ ${Math.floor(listenedS)} s` : "🎤"}
+          {busy === "listening" ? `■ ${Math.floor(listenedS)} s` : <SensorIcon sensor="microphone" size={17} />}
         </button>
         <button type="submit" className="primary" disabled={busy !== null}>
           {busy === "thinking" ? "Thinking…" : busy === "transcribing" ? "Listening back…" : "Ask"}
