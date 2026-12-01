@@ -17,6 +17,7 @@ import numpy as np
 from .config import Settings
 from .failures import FailureInjector
 from .health import CameraHealthMonitor, MicHealthMonitor, PhoneHealthMonitor
+from .learn.models import load_models
 from .perception.audio import AudioPerception
 from .perception.motion import MotionPerception
 from .perception.vision import VisionPerception
@@ -44,7 +45,9 @@ class Pipeline:
         # One lock per stream: the stream's worker and the timeout ticks never run at once.
         self.locks = {s: threading.RLock() for s in SENSORS}
         self._scene_lock = threading.Lock()
-        self.scene = SceneEngine()
+        learned = settings.paths.models / "scene" / "learned.json"
+        self.scene = SceneEngine(models=load_models(learned) if learned.exists() else None)
+        self.scene_models = "learned" if learned.exists() else "starting"
         self._delayed: list[tuple[float, int, MotionSample]] = []
         self._order = itertools.count()
         self.reset(restart_failures=False)  # keep a replay's failure schedule

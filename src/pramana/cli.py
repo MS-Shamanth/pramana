@@ -159,6 +159,33 @@ def cmd_sessions(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_train(args: argparse.Namespace) -> int:
+    from .learn.pipeline import train
+
+    settings = _settings(args)
+    out = settings.paths.models / "scene" / "learned.json"
+    result = train(settings, out)
+    print(f"Trained on {len(result['sessions'])} sessions, {result['examples']} examples -> {out}")
+    for name, info in result["models"].items():
+        mark = "trained " if info["trained"] else "starting"
+        print(f"  {name:<24} {mark}  {info['examples']:>5} examples  per value {info['per_value']}")
+    return 0
+
+
+def cmd_evaluate(args: argparse.Namespace) -> int:
+    from .learn.pipeline import evaluate, markdown_report
+
+    settings = _settings(args)
+    result = evaluate(settings)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "experiments.json").write_text(json.dumps(result, indent=1, default=str), "utf-8")
+    report = markdown_report(result)
+    (out / "experiments.md").write_text(report + "\n", encoding="utf-8")
+    print(report)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     _quiet_libraries()
     parser = argparse.ArgumentParser(
@@ -192,6 +219,13 @@ def main(argv: list[str] | None = None) -> int:
 
     sessions = sub.add_parser("sessions", help="list recorded sessions")
     sessions.set_defaults(func=cmd_sessions)
+
+    train = sub.add_parser("train", help="learn evidence models from guided recordings")
+    train.set_defaults(func=cmd_train)
+
+    evaluate = sub.add_parser("evaluate", help="run the experiments (leave one session out)")
+    evaluate.add_argument("--out", default="docs/results", help="folder for the report")
+    evaluate.set_defaults(func=cmd_evaluate)
 
     args = parser.parse_args(argv)
     logging.basicConfig(
