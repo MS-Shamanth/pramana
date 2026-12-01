@@ -65,7 +65,7 @@ A fixed workspace and the short list of states in §3.3. Every state has evidenc
 | State | Values | Vision (YOLO26) | Audio (AST) | Motion (phone in pocket) |
 |---|---|---|---|---|
 | S1 User at desk | present / absent | **Direct:** person in the desk zone | Indirect: typing or speech nearby | Indirect: carrier still vs walking |
-| S2 User typing | yes / no | **Direct:** wrists near the keyboard zone | Indirect: typing-like sounds (they show that someone nearby is typing, not who) | none |
+| S2 User typing | yes / no | **Partial:** hands at desk height while facing the screen (the laptop camera sits above the screen and cannot see the keyboard) | **Partial:** typing-like sounds (they show that someone nearby is typing, not who) | none |
 | S3 Speech | yes / no | none | **Direct:** speech classes | none |
 | S4 User movement | still / moving / walking | **Direct** when visible: person motion | Indirect: footsteps | **Direct:** step pattern, motion energy |
 | S5 Another person present | yes / no | **Direct:** second person detected | Indirect: door, footsteps | none |
@@ -73,6 +73,7 @@ A fixed workspace and the short list of states in §3.3. Every state has evidenc
 
 Notes:
 
+- **Typing (S2) is observed only when both partial sensors agree**: the camera sees the user at the desk with hands at keyboard height, and the microphone hears typing. With one of them missing, typing can only be inferred. This was found on Day 1: the laptop webcam's view ends above the keyboard.
 - **The phone measures its own movement**, which means the movement of whoever carries it. It cannot detect other people. Pramana also checks whether the phone is being carried (a phone lying on a table is flat and almost motionless) and ignores motion evidence about the user when it is not.
 - **Speech (S3) is audio-only by nature.** When the microphone fails, Pramana reports speech as *unknown* instead of guessing. This is intentional and is part of the demo.
 - **S5 and S6 need a helper** (someone to walk in, talk, knock) and a camera angle that includes the door. They are P0 if a helper is available for the Dec 2 recordings; otherwise they move to P1.
@@ -100,12 +101,12 @@ Every fact in the scene state has this shape:
 
 | Status | Meaning | Rule |
 |---|---|---|
-| **Observed** | A healthy sensor that directly measures this state currently supports it | At least one *direct* sensor for the state is healthy and its evidence is current |
+| **Observed** | Healthy sensors that directly measure this state currently support it | At least one *direct* sensor for the state (for S2, both partial sensors) is healthy and its evidence is current |
 | **Inferred** | Supported only by indirect sensors | No healthy direct sensor; current indirect evidence moves the probability away from the prior |
 | **Remembered** | Based only on past observations | No current evidence; the probability comes from the temporal model (§5.5) |
 | **Unknown** | Not enough evidence either way | The interval is too wide to call (for yes/no states, it contains 0.5), or no relevant sensor is healthy |
 
-**Hard rule:** a fact may be labelled *observed* only if a direct sensor for that state is healthy at that moment. Every output is checked against this rule automatically, and violations are counted as *status errors* in the experiments (§7.3).
+**Hard rule:** a fact may be labelled *observed* only if the state's direct evidence (one direct sensor, or both partial sensors for S2) is healthy at that moment. Every output is checked against this rule automatically, and violations are counted as *status errors* in the experiments (§7.3).
 
 **Statements** follow a fixed three-part pattern:
 
@@ -129,14 +130,15 @@ Recorder ◄── all raw streams      Replay ──► same pipeline, same fai
 
 ### 5.1 Sensor layer
 
-- **Webcam:** OpenCV capture, 640×480 at 15–30 fps.
-- **Microphone:** sounddevice, 16 kHz mono.
+- **Webcam:** OpenCV (DirectShow) capture at 640×480; frames are passed on at 15 per second.
+- **Microphone:** the unprocessed microphone array through Windows kernel streaming (WDM-KS), 2 channels at 48 kHz, mixed to mono and converted to 16 kHz with a continuous low-pass filter. Day 1 finding: through the normal Windows paths (MME, DirectSound, WASAPI) this laptop's noise suppression turns a quiet room into near-digital silence (−96 dBFS) and is designed to remove typing and other non-speech sounds, which are exactly what Pramana needs. The raw array shows the real room floor (about −70 dBFS). If no raw input exists, Pramana falls back to the Windows default input.
 - **Phone:** a page served by Pramana and opened in Chrome on Android streams DeviceMotion readings (acceleration, gravity, rotation rate) at about 50–60 Hz over a WebSocket. Chrome only exposes motion sensors on secure (HTTPS) pages (§11).
 - **Timing:** every reading is timestamped on the laptop's clock. The phone's clock offset is estimated with a ping exchange when it connects and refreshed during the session.
 
 ### 5.2 Recorder and replay
 
-- Any session can be recorded: video frames with timestamps, audio as WAV with its start time, and motion as JSON lines.
+- Any session can be recorded: the exact JPEG bytes of every processed frame with its time, audio as 16-bit WAV with each chunk's start sample and time, motion samples as JSON lines, failure episodes and phone connections as events, and the live perception and health outputs.
+- **Exact replay:** live perception runs on the decoded JPEG that is recorded, audio windows end on a fixed grid of sample indices, motion windows end on a fixed time grid, and failures are timed by the first affected item. Starting a recording resets all processing state. A replay therefore sees bit-identical inputs and repeats the live run (`pramana check-replay` verifies this).
 - **Replay** feeds recorded streams through exactly the same pipeline as live input.
 - **Failure injection** works identically live and in replay: blackout, freeze, blur or dim, added noise, dropout (the stream stops) and delayed packets. Physical failures (covering the camera, muting the microphone, disconnecting the phone) also work live.
 - Replay is how the experiments (§7) are run under identical conditions, and how the demo avoids depending on one lucky live run.
@@ -144,19 +146,21 @@ Recorder ◄── all raw streams      Replay ──► same pipeline, same fai
 
 ### 5.3 Perception
 
-- **Vision:** the Ultralytics YOLO26 pose model on the GPU. One pass gives person boxes and 17 body keypoints per person (about 22 ms per frame on this laptop, measured during setup). Derived features: person count, person in the desk zone, wrists in the keyboard zone, person motion, a person entering or leaving the frame, and movement in a marked door region. Person IDs across frames come from Ultralytics' built-in tracker.
-- **Audio:** the Audio Spectrogram Transformer (AST) fine-tuned on AudioSet (527 sound classes), on the GPU, over sliding windows of about 2 s with a 0.5–1 s hop. Outputs: probabilities for the relevant classes (speech, typing, computer keyboard, footsteps, door, knock and others) plus an embedding vector. Fallback if latency or accuracy on short windows is poor: YAMNet.
-- **Motion:** features over 2 s windows: motion energy, step frequency (from acceleration peaks), orientation and variance. Used to classify the carrier's movement and whether the phone is being carried at all.
+- **Vision:** the Ultralytics YOLO26 pose model with ByteTrack on the GPU (about 17–28 ms per frame live). One pass gives person boxes, track IDs and 17 body keypoints per person. Derived features for the person at the desk: face visible, facing the camera, shoulders visible, hands at desk height, hand near the face, and head-and-torso movement in shoulder widths per second. Planned for Day 2: people entering or leaving, and movement in a marked door region.
+- **Audio:** the Audio Spectrogram Transformer (AST) fine-tuned on AudioSet (527 sound classes), in half precision on the GPU, over 2 s windows every 0.5 s (about 20–40 ms per window). Outputs: grouped probabilities (speech, typing, clicking, footsteps, door, knock, phone ring, other human sounds, music, appliance, noise, silence), the top five classes, and a 768-value embedding used for training on Day 2.
+- **Motion:** features over 2 s windows every 0.5 s: linear-acceleration and rotation energy, gravity tilt and its change, step rhythm (dominant frequency and its share of power), and step count. Day 1 uses simple rules (still, moving, walking; carried or not) for display; trained classifiers replace them on Day 2.
 
 ### 5.4 Sensor health and reliability
 
 Each sensor gets a health status (**OK**, **DEGRADED** or **FAILED**) on every update, from signal checks:
 
-| Sensor | Checks |
-|---|---|
-| Camera | No frames or a frame-rate drop; frozen frames (near-zero difference between frames); darkness (mean brightness); blockage (very low variation across the image); blur (variance of the Laplacian) |
-| Microphone | No audio or buffer underruns; digital silence; clipping; noise level far above the session's baseline |
-| Phone | No packets or stale data; packet-rate drop; physically impossible readings; phone not being carried |
+| Sensor | FAILED when | DEGRADED when |
+|---|---|---|
+| Camera | no frames for 0.5 s; lens blocked (a 16×12 thumbnail is almost uniform); dark (mean brightness below 18 of 255); frozen (identical frames for 1 s) | dim; low contrast; blurred (contrast-normalised edge strength below 35% of the recent healthy level); noisy (above 1.8 times that level); frame rate below half the target |
+| Microphone | no audio for 0.5 s; silent (below −90 dBFS for 0.5 s, as when muted) | clipping (over 0.5% of samples in the last second); noisy (the 2 s noise floor above −35 dBFS, or 25 dB above the healthy floor) |
+| Phone | disconnected; no samples for 0.6 s; stuck (30 identical readings in a row) | invalid readings; sample rate below half of 60 Hz; samples arriving over 0.5 s late; phone apparently not carried |
+
+A worse status needs a few consecutive updates (3 frames, 2 audio chunks or 6 motion samples) and a better one needs more (8, 6 and 30), so a flickering sensor is not reported healthy too early.
 
 **Reliability is estimated from data, not set by hand.** For each sensor and health level, it is how accurate that sensor's classifiers were under that condition in our recordings. Degraded sensors contribute with reduced reliability; failed sensors contribute nothing.
 
@@ -307,10 +311,10 @@ Commits happen throughout each day, and the end of each day is tagged `v0.25`, `
 | Vision | Ultralytics YOLO26 (detection and pose) | Latest YOLO generation (January 2026), real-time on the laptop GPU |
 | Audio | AST fine-tuned on AudioSet, via Hugging Face Transformers | Same AudioSet labels as YAMNet but more accurate; runs in PyTorch; shares its library with CLAP (P2); avoids adding TensorFlow on Windows |
 | Classical ML and calibration | scikit-learn, NumPy, SciPy, pandas | Classifiers, calibration and metrics |
-| Capture | OpenCV (camera), sounddevice (microphone) | Standard and Windows-friendly |
+| Capture | OpenCV (camera), sounddevice with WDM-KS (microphone) | Standard and Windows-friendly; WDM-KS bypasses Windows noise suppression |
 | Server | FastAPI with WebSockets | Streams the scene state and receives phone data |
 | Phone | Web page in Chrome on Android, DeviceMotion API | No app needed |
-| Dashboard | React, Vite, TypeScript | Responsive live interface |
+| Dashboard | Day 1: a single HTML page served by FastAPI. Day 3: React, Vite, TypeScript | Responsive live interface |
 | P1 | Ollama with Gemma 4, Whisper, MCP Python SDK | Local voice agent and AI-assistant access |
 | P2 | CLAP, SAM 3 | Sound search and object search |
 
@@ -330,6 +334,8 @@ Commits happen throughout each day, and the end of each day is tagged `v0.25`, `
 
 These timings leave room for real-time use: about 45 camera frames per second for vision and about 50 audio windows per second.
 
+Live measurements with real sensors (webcam at 15 processed frames per second, raw microphone array) are in [PROGRESS.md](PROGRESS.md): YOLO26 pose 17–28 ms per frame and AST 20–40 ms per window, including pre-processing.
+
 ---
 
 ## 11. Phone connection
@@ -340,7 +346,7 @@ Chrome on Android exposes motion sensors only on secure pages. Options, in order
 2. Chrome's "insecure origins treated as secure" setting for the laptop's address.
 3. USB port forwarding through Chrome remote debugging, so the phone opens the page as `localhost`.
 
-Options 1 and 2 need the phone and laptop on the same Wi-Fi. To be tested on Dec 1.
+Options 1 and 2 need the phone and laptop on the same Wi-Fi. Option 1 is implemented: `pramana live` creates a certificate for the laptop's addresses in `certs/` (not committed) and serves the phone page on port 8443. The phone page needs a random token from the QR code, and the dashboard (camera view and controls) is served on `127.0.0.1` only. On Day 1 the laptop is connected to the phone's own hotspot; whether the phone's browser reaches the laptop over it is confirmed in [PROGRESS.md](PROGRESS.md).
 
 ---
 
@@ -352,7 +358,7 @@ Options 1 and 2 need the phone and laptop on the same Wi-Fi. To be tested on Dec
 | Too little labelled data | Camera-derived labels plus hand checks; short scripted sessions |
 | Phone clock drift | Ping-based offset estimate, refreshed during the session |
 | GPU memory (8 GB) | YOLO26 and AST are small; P1 and P2 models load only when used |
-| Slow internet (PyTorch took 26 minutes to download during setup) | Download large P1 models (Gemma 4, Whisper) in the background by Day 2, not on Day 3 |
+| Slow internet (PyTorch took 26 minutes to download during setup) | Download large P1 models (Gemma 4, Whisper) overnight, when nothing else needs the connection |
 | Classifier errors under real noise | Reported honestly per condition; *unknown* instead of a confident wrong answer |
 | Scope creep | P1 and P2 only after the day's core is committed |
 | Judges cannot reproduce the laptop setup | Demo video; setup steps in the README; hosted replay (P2) |
