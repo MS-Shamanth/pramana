@@ -1,0 +1,13 @@
+{
+  "name": "pramana-dashboard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Live dashboard for Pramana (served by `pramana live` once built)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  }
+}

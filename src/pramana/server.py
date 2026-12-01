@@ -14,12 +14,14 @@ import io
 import logging
 import secrets
 from importlib import resources
+from pathlib import Path
 
 import qrcode
 import qrcode.image.svg
 import uvicorn
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .protocols import PROTOCOLS, protocol_summary
@@ -50,12 +52,25 @@ class StepRequest(BaseModel):
     index: int | None = None
 
 
+APP_DIR = Path(__file__).resolve().parent / "web" / "app"  # built React dashboard (dashboard/)
+
+
 def create_dashboard_app(runtime: LiveRuntime) -> FastAPI:
     app = FastAPI(title="Pramana dashboard", docs_url=None, redoc_url=None)
     interval = runtime.settings.server.state_interval_s
+    if (APP_DIR / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=APP_DIR / "assets"), name="assets")
 
     @app.get("/", response_class=HTMLResponse)
     def dashboard() -> str:
+        index = APP_DIR / "index.html"
+        if index.exists():
+            return index.read_text(encoding="utf-8")
+        return _page("dashboard.html")
+
+    @app.get("/classic", response_class=HTMLResponse)
+    def classic() -> str:
+        """The Day 1 single-page console (kept for debugging)."""
         return _page("dashboard.html")
 
     @app.get("/api/state")

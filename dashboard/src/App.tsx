@@ -1,0 +1,108 @@
+import { useState } from "react";
+import { FactCard } from "./components/FactCard";
+import { CameraView, MotionPanel, PhonePanel, Revalidations, SoundPanel } from "./components/Panels";
+import { SensorPanel } from "./components/Sensors";
+import { Timeline } from "./components/Timeline";
+import { seconds } from "./labels";
+import { post, useLive } from "./live";
+import type { Snapshot } from "./types";
+
+function TopBar({ snapshot, connected }: { snapshot: Snapshot | null; connected: boolean }) {
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const recording = snapshot?.recording;
+  const toggleRecording = async () => {
+    try {
+      if (recording) {
+        const r = (await post("/api/recording", { action: "stop" })) as { dir: string };
+        setMessage(`Saved ${r.dir.split(/[\\/]/).pop()}`);
+      } else {
+        await post("/api/recording", { action: "start", name: name || null });
+        setMessage(null);
+      }
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  };
+  return (
+    <header className="topbar">
+      <div className="brand">
+        <span className="logo" aria-hidden="true" />
+        <div>
+          <h1>Pramana</h1>
+          <p>AI that knows how it knows</p>
+        </div>
+      </div>
+      <div className="legend" aria-label="Status legend">
+        <span className="legend-item observed">observed</span>
+        <span className="legend-item inferred">inferred</span>
+        <span className="legend-item remembered">remembered</span>
+        <span className="legend-item unknown">unknown</span>
+      </div>
+      <div className="actions">
+        {snapshot?.scene?.models && <span className="tag">{snapshot.scene.models} models</span>}
+        {message && <span className="tag">{message}</span>}
+        {recording ? (
+          <span className="rec">● REC {seconds(recording.elapsed_s)}</span>
+        ) : (
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="session name" aria-label="Session name" />
+        )}
+        <button type="button" className={recording ? "danger" : "primary"} onClick={toggleRecording} disabled={!snapshot}>
+          {recording ? "Stop recording" : "Record"}
+        </button>
+        <a className="button ghost" href="/guide">
+          Guided recording
+        </a>
+        <span className={connected ? "conn on" : "conn"}>{connected ? "live" : "offline"}</span>
+      </div>
+    </header>
+  );
+}
+
+export default function App() {
+  const { snapshot, connected, history } = useLive();
+  if (!snapshot) {
+    return (
+      <div className="app">
+        <TopBar snapshot={null} connected={connected} />
+        <div className="splash">{connected ? "Waiting for data…" : "Connecting to Pramana…"}</div>
+      </div>
+    );
+  }
+  const facts = snapshot.scene?.facts ?? [];
+  return (
+    <div className="app">
+      <TopBar snapshot={snapshot} connected={connected} />
+      <main className="layout">
+        <div className="main-col">
+          <section className="panel scene">
+            <h2>
+              What Pramana knows <span className="sub">every fact says how it is known</span>
+            </h2>
+            <div className="facts">
+              {facts.map((f) => (
+                <FactCard key={f.key} fact={f} now={snapshot.t} />
+              ))}
+            </div>
+          </section>
+          <Revalidations items={snapshot.scene?.revalidations ?? []} />
+          <section className="panel">
+            <h2>
+              Last two minutes <span className="sub">sensor health and how each fact was known</span>
+            </h2>
+            <Timeline history={history} facts={facts} now={snapshot.t} />
+          </section>
+        </div>
+        <aside className="side-col">
+          <CameraView health={snapshot.health.camera} vision={snapshot.vision} />
+          <SensorPanel snapshot={snapshot} />
+          <div className="two">
+            <SoundPanel audio={snapshot.audio} />
+            <MotionPanel motion={snapshot.motion} />
+          </div>
+          <PhonePanel phone={snapshot.phone} />
+        </aside>
+      </main>
+    </div>
+  );
+}

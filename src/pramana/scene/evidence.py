@@ -106,11 +106,9 @@ def desk_camera(obs: Observations) -> Evidence | None:
 
 def desk_microphone(obs: Observations) -> Evidence | None:
     activity = _sound(obs, "typing", "clicking", "speech")
-    if activity is None:
-        return None
-    if activity >= 0.3:  # someone is active close to the laptop microphone
-        return _binary(1.2), "Activity heard near the laptop."
-    return _binary(-0.2), "The desk is quiet."  # silence says little: the user may be reading
+    if activity is None or activity < 0.3:
+        return None  # silence says nothing about presence: the user may be reading
+    return _binary(1.2), "Activity heard near the laptop."
 
 
 def desk_phone(obs: Observations) -> Evidence | None:

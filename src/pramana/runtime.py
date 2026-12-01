@@ -329,7 +329,7 @@ class LiveRuntime:
                 "vision": vision,
                 "audio": audio,
                 "motion": latest.get("motion"),
-                "scene": self.pipeline.scene_snapshot(),
+                "scene": self.pipeline.scene_snapshot() | {"models": self.pipeline.scene_models},
                 "failures": self.injector.active_kinds(),
                 "failure_kinds": FAILURE_KINDS,
                 "phone": (self.phone.info() | {"url": self.phone_url}) if self.phone else None,

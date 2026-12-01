@@ -28,6 +28,10 @@ from .evidence import DEFAULT_MODELS, EvidenceModel, Observations
 from .states import CONFIRMATION, STATES, StateSpec, hedge_word
 
 HEALTH_WEIGHT = {Status.OK: 1.0, Status.DEGRADED: 0.5, Status.FAILED: 0.0}
+# Consecutive outputs of one sensor are not independent (sound and motion windows overlap by
+# 75%), so each step only counts the share of a sensor's evidence that is new.
+EVIDENCE_TIME_S = {"camera": 1.0, "microphone": 2.0, "phone": 2.0}
+BELIEF_FLOOR = 0.002  # no value is ever ruled out completely, so changes are picked up quickly
 Z = 1.64  # two-sided 90% interval
 KAPPA_0 = 2.0  # evidence concentration with no evidence at all
 TRUST_START = 0.3  # trust in a sensor right after it recovers
@@ -141,7 +145,9 @@ class _Tracker:
             total = sum(c.weight * c.loglik for c in used)
             log_belief = np.log(np.maximum(self.belief, 1e-12)) + total
             log_belief -= log_belief.max()
-            self.belief = np.exp(log_belief) / np.exp(log_belief).sum()
+            belief = np.exp(log_belief) / np.exp(log_belief).sum()
+            belief = np.maximum(belief, BELIEF_FLOOR)
+            self.belief = belief / belief.sum()
             self.kappa += 2.0 * sum(min(c.strength, 3.0) for c in used)
             self.last_evidence = t
         # 3. Judge.
@@ -223,7 +229,7 @@ class SceneEngine:
             contributions = []
             for sensor, model in self.models.get(spec.key, {}).items():
                 weight = HEALTH_WEIGHT.get(health.get(sensor, Status.FAILED), 0.0)
-                weight *= self._trust(sensor, t)
+                weight *= self._trust(sensor, t) * min(1.0, self.dt / EVIDENCE_TIME_S[sensor])
                 if weight <= 0:
                     continue
                 result = model(obs)
