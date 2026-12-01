@@ -2,19 +2,21 @@ import { useState } from "react";
 import { SensorIcon } from "../icons";
 import { HEALTH_LABEL, SENSOR_LABEL, fixed, reasonText } from "../labels";
 import { post } from "../live";
+import { useTween } from "../motion";
 import type { Sensor, Snapshot } from "../types";
 import { SENSORS } from "../types";
 
-const KEY_STATS: Record<Sensor, [string, string, number][]> = {
-  camera: [["brightness", "brightness", 0], ["sharpness", "sharpness", 2], ["fps", "frames/s", 1]],
-  microphone: [["level_dbfs", "level dBFS", 0], ["noise_floor_dbfs", "noise floor", 0], ["clipped_fraction", "clipped", 3]],
-  phone: [["rate_hz", "samples/s", 0], ["lag_s", "delay s", 2], ["accel_magnitude", "accel m/s²", 1]],
+const KEY_STATS: Record<Sensor, [string, string, number, string][]> = {
+  camera: [["fps", "", 0, " fps"], ["brightness", "light ", 0, ""]],
+  microphone: [["level_dbfs", "", 0, " dBFS"], ["noise_floor_dbfs", "floor ", 0, ""]],
+  phone: [["rate_hz", "", 0, " Hz"], ["lag_s", "lag ", 2, " s"]],
 };
 
-function SensorCard({ sensor, snapshot, readOnly }: { sensor: Sensor; snapshot: Snapshot; readOnly: boolean }) {
+function SensorRow({ sensor, snapshot, readOnly }: { sensor: Sensor; snapshot: Snapshot; readOnly: boolean }) {
   const health = snapshot.health[sensor];
   const active = snapshot.failures[sensor];
   const reliability = snapshot.scene?.reliability?.[sensor];
+  const weight = useTween(reliability?.weight ?? (health.status === "FAILED" ? 0 : 1));
   const [error, setError] = useState<string | null>(null);
   const toggle = async (kind: string) => {
     setError(null);
@@ -24,64 +26,68 @@ function SensorCard({ sensor, snapshot, readOnly }: { sensor: Sensor; snapshot: 
       setError((e as Error).message);
     }
   };
+  const reason = health.reasons.length ? reasonText(health.reasons) : snapshot.enabled[sensor] ? "working" : "turned off";
+  const stats = KEY_STATS[sensor]
+    .map(([key, label, digits, unit]) => {
+      const v = health.stats?.[key];
+      return v === null || v === undefined ? null : `${label}${fixed(v, digits)}${unit}`;
+    })
+    .filter(Boolean)
+    .join("  ·  ");
   return (
-    <div className={`sensor-card ${health.status}`}>
+    <div className={`sensor ${health.status}`}>
       <div className="sensor-head">
-        <SensorIcon sensor={sensor} size={18} />
+        <SensorIcon sensor={sensor} />
         <span className="sensor-name">{SENSOR_LABEL[sensor]}</span>
-        <span className={`health-pill ${health.status}`}>{HEALTH_LABEL[health.status]}</span>
+        <span className={`health ${health.status}`}>
+          <span className={`dot ${health.status}`} />
+          {HEALTH_LABEL[health.status]}
+        </span>
       </div>
-      <div className="sensor-reason">{health.reasons.length ? reasonText(health.reasons) : snapshot.enabled[sensor] ? "working normally" : "turned off"}</div>
-      {reliability && (
+      <div className="sensor-body">
+        <span className="sensor-reason">{reason}</span>
         <div
-          className="reliability-meter"
-          title={`Evidence weight ${Math.round(reliability.weight * 100)}%: health ${Math.round(reliability.health * 100)}% × trust ${Math.round(reliability.trust * 100)}% (trust rebuilds over 2 s after a recovery)`}
+          className="weight"
+          title={
+            reliability
+              ? `Counts as evidence: health ${Math.round(reliability.health * 100)}% × trust ${Math.round(reliability.trust * 100)}%. Trust rebuilds over 2 s after a recovery.`
+              : "How much this sensor's evidence counts"
+          }
         >
-          <span>counts as evidence</span>
-          <i>
-            <b className={health.status} style={{ width: `${reliability.weight * 100}%` }} />
-          </i>
-          <em>{Math.round(reliability.weight * 100)}%</em>
-          {reliability.trust < 0.999 && <small>rebuilding trust</small>}
+          <span className="weight-track">
+            <i className={health.status} style={{ transform: `scaleX(${weight})` }} />
+          </span>
+          <span className="mono">{Math.round(weight * 100)}%</span>
         </div>
-      )}
-      <div className="sensor-stats">
-        {KEY_STATS[sensor].map(([key, label, digits]) => (
-          <div key={key}>
-            <span>{label}</span>
-            <b>{fixed(health.stats?.[key] ?? null, digits)}</b>
-          </div>
-        ))}
+        {reliability && reliability.trust < 0.999 && <span className="rebuilding">rebuilding trust after recovery</span>}
+        {stats && <span className="sensor-stats mono">{stats}</span>}
+        <div className="breaks" role="group" aria-label={`Simulate a ${SENSOR_LABEL[sensor].toLowerCase()} failure`}>
+          {snapshot.failure_kinds[sensor].map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              className={active === kind ? "break on" : "break"}
+              onClick={() => toggle(kind)}
+              disabled={readOnly}
+              aria-pressed={active === kind}
+              title={readOnly ? "In the replay, sensors fail when the script says so" : `Simulate a ${kind}`}
+            >
+              {kind}
+            </button>
+          ))}
+        </div>
+        {error && <div className="error">{error}</div>}
       </div>
-      <div className="break-row">
-        <span className="break-label">{readOnly ? "Failure:" : "Break it:"}</span>
-        {snapshot.failure_kinds[sensor].map((kind) => (
-          <button
-            key={kind}
-            type="button"
-            className={active === kind ? "break on" : "break"}
-            onClick={() => toggle(kind)}
-            disabled={readOnly}
-            title={readOnly ? "In the replay, sensors fail when the script says so" : `Simulate a ${kind}`}
-          >
-            {kind}
-          </button>
-        ))}
-      </div>
-      {error && <div className="error">{error}</div>}
     </div>
   );
 }
 
 export function SensorPanel({ snapshot, readOnly = false }: { snapshot: Snapshot; readOnly?: boolean }) {
   return (
-    <section className="panel">
-      <h2>Sensor health</h2>
-      <div className="sensor-list">
-        {SENSORS.map((s) => (
-          <SensorCard key={s} sensor={s} snapshot={snapshot} readOnly={readOnly} />
-        ))}
-      </div>
-    </section>
+    <div className="sensors">
+      {SENSORS.map((s) => (
+        <SensorRow key={s} sensor={s} snapshot={snapshot} readOnly={readOnly} />
+      ))}
+    </div>
   );
 }

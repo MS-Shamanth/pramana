@@ -37,8 +37,9 @@ export function reasonText(reasons: string[]): string {
 
 export function seconds(s: number | null | undefined): string {
   if (s === null || s === undefined) return "–";
-  if (s < 60) return `${Math.round(s)} s`;
-  return `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
+  const whole = Math.round(s); // round first, so 119.6 s reads "2 min 0 s", never "1 min 60 s"
+  if (whole < 60) return `${whole} s`;
+  return `${Math.floor(whole / 60)} min ${whole % 60} s`;
 }
 
 export function fixed(v: number | null | undefined, digits = 2): string {

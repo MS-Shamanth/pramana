@@ -1,59 +1,115 @@
-import { SENSOR_LABEL, valueLabel } from "../labels";
-import type { Fact, HistoryPoint } from "../types";
+import { useLayoutEffect, useRef, useState } from "react";
+import { HEALTH_LABEL, SENSOR_LABEL, STATUS_LABEL, valueLabel } from "../labels";
+import type { Fact, HealthStatus, HistoryPoint } from "../types";
 import { SENSORS } from "../types";
 
 const SPAN_S = 120;
-const ROW = 22;
-const LABEL_W = 150;
+const LANE = 12; // lane height
+const GAP = 10; // between lanes
+const GROUP_GAP = 18; // between the sensor lanes and the fact lanes
+const LABEL_W = 120;
+const STEP_S = 0.5;
 
-const HEALTH_COLOR = { OK: "var(--ok)", DEGRADED: "var(--deg)", FAILED: "var(--fail)" } as const;
-const STATUS_COLOR = {
-  observed: "var(--observed)",
-  inferred: "var(--inferred)",
-  remembered: "var(--remembered)",
-  unknown: "var(--unknown)",
-} as const;
+const HEALTH_CLASS: Record<HealthStatus, string> = { OK: "h-ok", DEGRADED: "h-deg", FAILED: "h-fail" };
 
-/** The last two minutes: sensor health on top, then each fact's status and value. */
+interface Run {
+  start: number;
+  end: number;
+  cls: string;
+  title: string;
+}
+
+/** Merge consecutive points with the same state into one run, so lanes read as ribbons. */
+function runs(points: HistoryPoint[], pick: (p: HistoryPoint) => { cls: string; title: string } | null): Run[] {
+  const out: Run[] = [];
+  for (const p of points) {
+    const s = pick(p);
+    if (!s) continue;
+    const last = out[out.length - 1];
+    if (last && last.cls === s.cls && last.title === s.title && p.t - last.end <= STEP_S * 1.5) {
+      last.end = p.t;
+    } else {
+      out.push({ start: p.t, end: p.t, cls: s.cls, title: s.title });
+    }
+  }
+  return out;
+}
+
+/** Width of an element in CSS pixels, kept up to date (so the chart draws at its real size). */
+function useWidth(fallback: number): [React.RefObject<HTMLDivElement | null>, number] {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState(fallback);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(Math.max(320, Math.round(el.getBoundingClientRect().width))); // before the first paint
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(320, Math.round(entry.contentRect.width))));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width];
+}
+
+/** The last two minutes: sensor health on top, then how each fact was known. */
 export function Timeline({ history, facts, now }: { history: HistoryPoint[]; facts: Fact[]; now: number }) {
-  const width = 1000;
-  const rows = [...SENSORS.map((s) => ({ kind: "sensor" as const, key: s })), ...facts.map((f) => ({ kind: "fact" as const, key: f.key }))];
-  const height = rows.length * ROW + 26;
-  const x = (t: number) => LABEL_W + ((t - (now - SPAN_S)) / SPAN_S) * (width - LABEL_W - 8);
-  const step = ((width - LABEL_W - 8) / SPAN_S) * 0.5 + 0.6;
-  const title = (key: string) => facts.find((f) => f.key === key)?.title ?? key;
+  const [box, WIDTH] = useWidth(800);
+  const left = now - SPAN_S;
+  const inner = WIDTH - LABEL_W;
+  const x = (t: number) => LABEL_W + Math.max(0, Math.min(1, (t - left) / SPAN_S)) * inner;
+  const points = history.filter((p) => p.t >= left - STEP_S);
+
+  const lanes = [
+    ...SENSORS.map((s) => ({
+      key: s,
+      label: SENSOR_LABEL[s],
+      sensor: true,
+      runs: runs(points, (p) => ({ cls: HEALTH_CLASS[p.health[s]], title: `${SENSOR_LABEL[s]} ${HEALTH_LABEL[p.health[s]].toLowerCase()}` })),
+    })),
+    ...facts.map((f) => ({
+      key: f.key,
+      label: f.title,
+      sensor: false,
+      runs: runs(points, (p) => {
+        const v = p.facts[f.key];
+        return v ? { cls: `s-${v.status}`, title: `${valueLabel(f.key, v.value)}, ${STATUS_LABEL[v.status].toLowerCase()}` } : null;
+      }),
+    })),
+  ];
+  const y = (i: number) => i * (LANE + GAP) + (i >= SENSORS.length ? GROUP_GAP : 0);
+  const height = y(lanes.length - 1) + LANE + 28;
+  const ticks = [120, 90, 60, 30, 0];
 
   return (
-    <svg className="timeline" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label="Timeline of the last two minutes">
-      {rows.map((row, i) => (
-        <g key={row.key} transform={`translate(0 ${i * ROW})`}>
-          <text x={8} y={ROW / 2 + 4} className={row.kind === "sensor" ? "tl-label sensor" : "tl-label"}>
-            {row.kind === "sensor" ? SENSOR_LABEL[row.key as keyof typeof SENSOR_LABEL] : title(row.key)}
+    <div ref={box} className="timeline-box">
+    <svg className="timeline" width={WIDTH} height={height} viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label="Sensor health and how each fact was known over the last two minutes">
+      {ticks.map((ago) => (
+        <line key={`g${ago}`} x1={x(now - ago)} x2={x(now - ago)} y1={0} y2={height - 22} className="tl-grid" />
+      ))}
+      {lanes.map((lane, i) => (
+        <g key={lane.key} transform={`translate(0 ${y(i)})`}>
+          <text x={0} y={LANE - 2} className={lane.sensor ? "tl-label sensor" : "tl-label"}>
+            {lane.label}
           </text>
-          <rect x={LABEL_W} y={3} width={width - LABEL_W - 8} height={ROW - 6} rx={4} className="tl-bg" />
-          {history.map((p) => {
-            if (p.t < now - SPAN_S) return null;
-            if (row.kind === "sensor") {
-              const status = p.health[row.key as keyof typeof p.health];
-              return <rect key={p.t} x={x(p.t)} y={3} width={step} height={ROW - 6} fill={HEALTH_COLOR[status]} opacity={0.85} />;
-            }
-            const f = p.facts[row.key];
-            if (!f) return null;
+          <rect x={LABEL_W} y={0} width={inner} height={LANE} rx={3} className="tl-lane" />
+          {lane.runs.map((r) => {
+            const x0 = x(r.start - STEP_S / 2);
+            const x1 = x(r.end + STEP_S / 2);
+            if (x1 - x0 < 0.5) return null;
             return (
-              <rect key={p.t} x={x(p.t)} y={3} width={step} height={ROW - 6} fill={STATUS_COLOR[f.status]} opacity={f.status === "unknown" ? 0.35 : 0.35 + 0.6 * f.p}>
-                <title>{`${valueLabel(row.key, f.value)} · ${f.status} · ${Math.round(f.p * 100)}%`}</title>
+              <rect key={`${r.start}-${r.cls}`} x={x0} y={0} width={x1 - x0} height={LANE} rx={3} className={`tl-run ${r.cls}`}>
+                <title>{r.title}</title>
               </rect>
             );
           })}
         </g>
       ))}
-      <g transform={`translate(0 ${rows.length * ROW + 4})`}>
-        {[120, 90, 60, 30, 0].map((ago) => (
-          <text key={ago} x={x(now - ago)} y={14} className="tl-axis" textAnchor={ago === 0 ? "end" : "middle"}>
-            {ago === 0 ? "now" : `−${ago} s`}
-          </text>
-        ))}
-      </g>
+      <line x1={WIDTH - 0.75} x2={WIDTH - 0.75} y1={0} y2={height - 22} className="tl-now" />
+      {ticks.map((ago) => (
+        <text key={ago} x={x(now - ago)} y={height - 6} className="tl-axis" textAnchor={ago === 0 ? "end" : ago === 120 ? "start" : "middle"}>
+          {ago === 0 ? "now" : `−${ago}s`}
+        </text>
+      ))}
     </svg>
+    </div>
   );
 }

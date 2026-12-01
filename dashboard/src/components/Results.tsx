@@ -82,10 +82,11 @@ export function Results() {
     return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
   };
   return (
-    <section className="panel">
-      <h2>
-        Experiments <span className="sub">held-out sessions: {data.sessions?.join(", ")}</span>
-      </h2>
+    <section className="card results-card">
+      <header className="block-head">
+        <h2>Experiments</h2>
+        <span className="muted">held-out sessions: {data.sessions?.join(", ")}</span>
+      </header>
       <table className="results">
         <thead>
           <tr>
@@ -116,7 +117,7 @@ export function Results() {
       <p className="hint">Balanced accuracy (higher is better) · Brier score (lower is better), averaged over the scene states.</p>
       {data.calibration && (
         <>
-          <h3 className="sub-head">Are Pramana's probabilities honest?</h3>
+          <h3 className="sub-head">How honest the probabilities are</h3>
           <div className="reliability-row">
             {CONDITIONS.filter(([key]) => data.calibration?.[key]?.before.n).map(([key, label]) => (
               <ReliabilityChart key={key} label={label} c={data.calibration![key]} />

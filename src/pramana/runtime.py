@@ -25,6 +25,44 @@ from .voice import VoiceInput
 log = logging.getLogger(__name__)
 
 
+# COCO keypoint pairs that make up a stick figure (the same drawing as the dashboard's replay).
+BONES = ((0, 1), (0, 2), (1, 3), (2, 4), (5, 6), (5, 7), (7, 9), (6, 8), (8, 10), (5, 11), (6, 12),
+         (11, 12), (11, 13), (13, 15), (12, 14), (14, 16))  # fmt: skip
+BOX_BGR = (205, 205, 205)  # a quiet off-white box
+BONE_BGR = (138, 195, 76)  # the dashboard's "observed" green, #4cc38a
+JOINT_BGR = (237, 237, 237)
+
+
+def draw_people(image: np.ndarray, result) -> np.ndarray:
+    """Draw detected people for the preview: a thin box, a track label and the pose skeleton."""
+    boxes = result.boxes
+    if boxes is None or not len(boxes):
+        return image
+    xyxy = boxes.xyxy.cpu().numpy().astype(int)
+    ids = boxes.id.cpu().numpy().astype(int) if boxes.id is not None else None
+    kps = result.keypoints
+    kp_xy = kps.xy.cpu().numpy() if kps is not None and len(kps) else None
+    kp_conf = kps.conf.cpu().numpy() if kps is not None and kps.conf is not None else None
+    overlay = image.copy()
+    for j, (x1, y1, x2, y2) in enumerate(xyxy):
+        cv2.rectangle(overlay, (x1, y1), (x2, y2), BOX_BGR, 1, cv2.LINE_AA)
+        label = f"person {ids[j]}" if ids is not None else "person"
+        cv2.putText(overlay, label, (x1 + 8, y1 + 18), cv2.FONT_HERSHEY_SIMPLEX, 0.45, BOX_BGR, 1,
+                    cv2.LINE_AA)  # fmt: skip
+        if kp_xy is None or kp_conf is None:
+            continue
+        pts = kp_xy[j]
+        ok = kp_conf[j] > 0.5
+        for a, b in BONES:
+            if ok[a] and ok[b]:
+                pa, pb = tuple(map(int, pts[a])), tuple(map(int, pts[b]))
+                cv2.line(overlay, pa, pb, BONE_BGR, 2, cv2.LINE_AA)
+        for k in range(len(pts)):
+            if ok[k]:
+                cv2.circle(overlay, tuple(map(int, pts[k])), 3, JOINT_BGR, -1, cv2.LINE_AA)
+    return cv2.addWeighted(overlay, 0.9, image, 0.1, 0)
+
+
 class LiveRuntime:
     """Runs the three live sensor streams through the pipeline.
 
@@ -307,7 +345,7 @@ class LiveRuntime:
             cv2.putText(image, "NO FRAMES (dropout)", (20, 40), cv2.FONT_HERSHEY_SIMPLEX, 0.9,
                         (60, 60, 230), 2)  # fmt: skip
         elif self.vision is not None and self.vision.last_result is not None:
-            image = self.vision.last_result.plot(img=perceived.copy(), conf=False, labels=True)
+            image = draw_people(perceived.copy(), self.vision.last_result)
         else:
             image = perceived.copy()
         data = encode_jpeg(image, 80)  # the dashboards draw the camera's health themselves

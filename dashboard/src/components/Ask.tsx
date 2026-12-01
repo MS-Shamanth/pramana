@@ -123,11 +123,15 @@ export function Ask({
       ? `Voice input unavailable: ${voice.detail}`
       : `Speak your question; ${voice.model} turns it into text on this laptop, through Pramana's own microphone`;
   return (
-    <section className="panel ask">
-      <h2>
-        Ask Pramana <span className="sub">answers only from what it knows, and how</span>
-      </h2>
-      <p className={`model-line ${model.tone}`}>{model.text}</p>
+    <section className="card ask">
+      <header className="block-head">
+        <h2>Ask Pramana</h2>
+        <span className="muted">answers only from these facts</span>
+      </header>
+      <p className={`model-line ${model.tone}`}>
+        <span className={`dot ${model.tone === "ok" ? "OK" : model.tone === "warn" ? "DEGRADED" : ""}`} />
+        {model.text}
+      </p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -146,20 +150,20 @@ export function Ask({
           {busy === "listening" ? `■ ${Math.floor(listenedS)} s` : <SensorIcon sensor="microphone" size={17} />}
         </button>}
         <button type="submit" className="primary" disabled={busy !== null}>
-          {busy === "thinking" ? "Thinking…" : busy === "transcribing" ? "Listening back…" : "Ask"}
+          {busy === "thinking" ? "Thinking" : busy === "transcribing" ? "Listening back" : "Ask"}
         </button>
       </form>
-      {busy === "listening" && <p className="listening">Listening… click ■ when you have finished your question.</p>}
+      {busy === "listening" && <p className="listening">Listening. Click ■ when you have finished your question</p>}
       <div className="examples">
         {EXAMPLES.map((q) => (
-          <button key={q} type="button" className="break" disabled={busy !== null} onClick={() => { setQuestion(q); submit(q); }}>
+          <button key={q} type="button" className="suggestion" disabled={busy !== null} onClick={() => { setQuestion(q); submit(q); }}>
             {q}
           </button>
         ))}
       </div>
       {error && <div className="error">{error}</div>}
       {answer && (
-        <div className="answer">
+        <div className="answer" key={`${answer.question}-${answer.answer}`}>
           {answer.question && (
             <p className="asked">
               {answer.spoken ? "Heard: " : ""}“{answer.question}”

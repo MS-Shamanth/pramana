@@ -61,15 +61,32 @@ def _chat(messages: list[dict], timeout_s: float) -> str:
         return json.loads(response.read())["message"]["content"].strip()
 
 
-def warm_up() -> None:
-    """Load the model into memory in the background, so the first question is answered quickly."""
+def warm_up(attempts: int = 4, wait_s: float = 15.0) -> None:
+    """Load the model into memory in the background, so the first question is answered quickly.
+
+    Ollama can refuse a request while it is still starting or busy loading (an HTTP 500 was seen
+    once at startup), so a few attempts are made before giving up.
+    """
     _set_status("loading")
     started = time.monotonic()
-    try:
-        _chat([{"role": "user", "content": "Reply with the word ready."}], timeout_s=180)
-    except (urllib.error.URLError, TimeoutError, OSError, KeyError, json.JSONDecodeError) as exc:
-        _set_status("unavailable", f"{type(exc).__name__}: Ollama with {MODEL} is not available")
-        return
+    for attempt in range(attempts):
+        try:
+            _chat([{"role": "user", "content": "Reply with the word ready."}], timeout_s=180)
+        except (
+            urllib.error.URLError,
+            TimeoutError,
+            OSError,
+            KeyError,
+            json.JSONDecodeError,
+        ) as exc:
+            if attempt + 1 < attempts:
+                time.sleep(wait_s)
+                continue
+            _set_status(
+                "unavailable", f"{type(exc).__name__}: Ollama with {MODEL} is not available"
+            )
+            return
+        break
     _set_status("ready", f"loaded in {time.monotonic() - started:.0f} s")
 
 

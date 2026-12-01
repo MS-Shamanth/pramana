@@ -1,3 +1,4 @@
+import { CheckIcon, CrossIcon } from "../icons";
 import { HEALTH_LABEL, fixed, reasonText, valueLabel } from "../labels";
 import type { Audio, Health, Motion, PhoneInfo, Revalidation, Vision } from "../types";
 
@@ -16,8 +17,16 @@ function PoseView({ vision, failed }: { vision: Vision | null; failed: boolean }
   const H = 480;
   return (
     <svg className="pose-view" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Detected people, drawn from their pose keypoints">
-      <rect width={W} height={H} fill={failed ? "#000" : "#0b1224"} />
-      {!failed && <text x={14} y={26} className="pose-note">pose keypoints only: no camera images in a replay</text>}
+      {!failed && (
+        <g className="pose-grid">
+          {[1, 2, 3].map((i) => (
+            <line key={`v${i}`} x1={(W / 4) * i} x2={(W / 4) * i} y1={0} y2={H} />
+          ))}
+          {[1, 2].map((i) => (
+            <line key={`h${i}`} x1={0} x2={W} y1={(H / 3) * i} y2={(H / 3) * i} />
+          ))}
+        </g>
+      )}
       {persons.map((p, i) => {
         const kp = p.kp ?? [];
         const at = (j: number) => (kp[j] && kp[j][2] > 0.5 ? [kp[j][0] * W, kp[j][1] * H] : null);
@@ -29,8 +38,10 @@ function PoseView({ vision, failed }: { vision: Vision | null; failed: boolean }
             : null;
         return (
           <g key={p.id ?? i}>
-            <rect x={x1 * W} y={y1 * H} width={(x2 - x1) * W} height={(y2 - y1) * H} className="pose-box" />
-            <text x={x1 * W + 6} y={y1 * H + 18} className="pose-label">person {p.id ?? i + 1}</text>
+            <rect x={x1 * W} y={y1 * H} width={(x2 - x1) * W} height={(y2 - y1) * H} rx={6} className="pose-box" />
+            <text x={x1 * W + 10} y={y1 * H + 22} className="pose-label">
+              person {p.id ?? i + 1}
+            </text>
             {head && <circle cx={head.x} cy={head.y} r={head.r} className="pose-head" />}
             {BONES.map(([a, b]) => {
               const pa = at(a);
@@ -39,7 +50,7 @@ function PoseView({ vision, failed }: { vision: Vision | null; failed: boolean }
             })}
             {kp.map((_, j) => {
               const pt = at(j);
-              return pt ? <circle key={j} cx={pt[0]} cy={pt[1]} r={j < 5 ? 4 : 5} className="pose-joint" /> : null;
+              return pt ? <circle key={j} cx={pt[0]} cy={pt[1]} r={j < 5 ? 3 : 4} className="pose-joint" /> : null;
             })}
           </g>
         );
@@ -49,65 +60,73 @@ function PoseView({ vision, failed }: { vision: Vision | null; failed: boolean }
 }
 
 export function CameraView({ health, vision, replay = false }: { health: Health; vision: Vision | null; replay?: boolean }) {
+  const failed = health.status === "FAILED";
   return (
-    <section className="panel camera">
-      <div className="camera-frame">
-        {replay ? (
-          <PoseView vision={vision} failed={health.status === "FAILED"} />
-        ) : (
-          <img src="/video.mjpg" alt="What the camera sees, with detected people" />
-        )}
-        <div className={`camera-badge ${health.status}`}>
-          Camera {HEALTH_LABEL[health.status].toLowerCase()}
-          {health.reasons.length ? `: ${reasonText(health.reasons)}` : ""}
-        </div>
-        {vision && (
-          <div className="camera-info">
-            {vision.n} {vision.n === 1 ? "person" : "people"}
-            {vision.latency_ms !== null && vision.latency_ms !== undefined && ` · ${fixed(vision.latency_ms, 0)} ms`}
+    <section className="card camera">
+      <div className={`camera-frame ${health.status}`}>
+        {replay ? <PoseView vision={vision} failed={failed} /> : <img src="/video.mjpg" alt="What the camera sees, with detected people" />}
+        {failed && (
+          <div className="camera-lost">
+            <span>No picture</span>
+            <small>{reasonText(health.reasons)}</small>
           </div>
         )}
+      </div>
+      <div className="camera-meta">
+        <span className={`dot ${health.status}`} />
+        <span>Camera {HEALTH_LABEL[health.status].toLowerCase()}</span>
+        {vision && !failed && (
+          <span className="mono muted">
+            {vision.n} {vision.n === 1 ? "person" : "people"}
+            {vision.latency_ms !== null && vision.latency_ms !== undefined && ` · ${fixed(vision.latency_ms, 0)} ms`}
+          </span>
+        )}
+        {replay && <span className="mono muted push">pose only, no images</span>}
       </div>
     </section>
   );
 }
 
-/** Shown over a panel whose sensor has failed: its readings are not used as evidence. */
+/** Shown when a sensor has failed: its readings are not used as evidence. */
 function NotUsed({ health, what }: { health?: Health; what: string }) {
   if (health?.status !== "FAILED") return null;
   return (
     <p className="not-used">
-      Not used as evidence: the {what} has failed{health.reasons.length ? ` (${reasonText(health.reasons)})` : ""}.
+      Not used as evidence while the {what} has failed{health.reasons.length ? `, ${reasonText(health.reasons)}` : ""}
     </p>
   );
 }
 
 export function SoundPanel({ audio, health }: { audio: Audio | null; health?: Health }) {
   const failed = health?.status === "FAILED";
+  const ranked = audio ? [...SOUND_GROUPS].sort((a, b) => (audio.groups[b] ?? 0) - (audio.groups[a] ?? 0)) : [];
   return (
-    <section className={failed ? "panel failed-panel" : "panel"}>
-      <h2>Sound <span className="sub">AST · AudioSet</span></h2>
+    <section className={failed ? "block failed" : "block"}>
+      <header className="block-head">
+        <h2>Sound</h2>
+        <span className="muted">AST on AudioSet, last 2 s</span>
+      </header>
       <NotUsed health={health} what="microphone" />
       {audio ? (
         <>
           <div className="bars">
-            {SOUND_GROUPS.map((g) => {
+            {ranked.slice(0, 6).map((g) => {
               const p = audio.groups[g] ?? 0;
               return (
                 <div key={g} className="bar-row">
                   <span>{g.replace("_", " ")}</span>
-                  <div className="bar">
-                    <i style={{ width: `${Math.round(p * 100)}%` }} />
-                  </div>
+                  <span className="bar">
+                    <i style={{ transform: `scaleX(${p})` }} />
+                  </span>
                   <b>{fixed(p)}</b>
                 </div>
               );
             })}
           </div>
-          <div className="top-sounds">{audio.top.slice(0, 3).map(([label, p]) => `${label} ${fixed(p)}`).join(" · ")}</div>
+          <p className="hint mono">{audio.top.slice(0, 3).map(([label, p]) => `${label} ${fixed(p)}`).join("  ·  ")}</p>
         </>
       ) : (
-        !failed && <p className="muted">Waiting for the first 2 s of sound…</p>
+        !failed && <p className="muted">Waiting for the first 2 s of sound</p>
       )}
     </section>
   );
@@ -116,29 +135,32 @@ export function SoundPanel({ audio, health }: { audio: Audio | null; health?: He
 export function MotionPanel({ motion, connected, health }: { motion: Motion | null; connected?: boolean; health?: Health }) {
   const failed = health?.status === "FAILED";
   return (
-    <section className={failed ? "panel failed-panel" : "panel"}>
-      <h2>Motion <span className="sub">phone in your pocket</span></h2>
+    <section className={failed ? "block failed" : "block"}>
+      <header className="block-head">
+        <h2>Motion</h2>
+        <span className="muted">phone in your pocket</span>
+      </header>
       {connected !== false && <NotUsed health={health} what="phone" />}
       {motion ? (
-        <div className="kv">
-          <span>movement</span>
-          <b>{valueLabel("movement", motion.movement)}</b>
-          <span>carried</span>
-          <b>{motion.carried === null ? "deciding…" : motion.carried ? "yes" : "no (on a table?)"}</b>
-          <span>step rhythm</span>
-          <b>{motion.step_hz ? `${fixed(motion.step_hz)} Hz` : "–"}</b>
-          <span>energy</span>
-          <b>{fixed(motion.lin_rms)} m/s²</b>
-          <span>rotation</span>
-          <b>{fixed(motion.rot_rms, 0)} °/s</b>
-        </div>
+        <dl className="kv">
+          <dt>Movement</dt>
+          <dd>{valueLabel("movement", motion.movement)}</dd>
+          <dt>Carried</dt>
+          <dd>{motion.carried === null ? "deciding" : motion.carried ? "yes" : "no, on a table"}</dd>
+          <dt>Step rhythm</dt>
+          <dd className="mono">{motion.step_hz ? `${fixed(motion.step_hz)} Hz` : "–"}</dd>
+          <dt>Energy</dt>
+          <dd className="mono">{fixed(motion.lin_rms)} m/s²</dd>
+          <dt>Rotation</dt>
+          <dd className="mono">{fixed(motion.rot_rms, 0)} °/s</dd>
+        </dl>
       ) : (
         <p className="muted">
           {connected === false
-            ? "The phone is not connected. Scan the QR code in the Phone panel with Chrome on the phone, tap Start, then put it in your pocket."
+            ? "The phone is not connected. Scan the code in the sidebar with Chrome on the phone, tap Start, then put it in your pocket"
             : failed
               ? ""
-              : "Waiting for the first 2 s of motion…"}
+              : "Waiting for the first 2 s of motion"}
         </p>
       )}
     </section>
@@ -148,37 +170,44 @@ export function MotionPanel({ motion, connected, health }: { motion: Motion | nu
 export function PhonePanel({ phone }: { phone: PhoneInfo | null }) {
   if (!phone) return null;
   return (
-    <section className="panel phone">
-      <h2>Phone</h2>
-      <div className="phone-row">
-        {phone.url && <img src="/phone-qr.svg" alt="QR code for the phone page" className="qr" />}
-        <div className="kv">
-          <span>connected</span>
-          <b className={phone.connected ? "good" : "bad"}>{phone.connected ? "yes" : "no"}</b>
-          <span>clock sync</span>
-          <b>{phone.round_trip_ms === null ? "waiting" : `±${fixed(phone.round_trip_ms / 2, 0)} ms`}</b>
-          <span>samples</span>
-          <b>{phone.received}</b>
-          <span>source</span>
-          <b>{phone.device?.diag?.source ?? "–"}</b>
-        </div>
-      </div>
-      {!phone.connected && phone.url && <p className="hint">Scan with Chrome on the phone, tap Start, then put the phone in your pocket.</p>}
-    </section>
+    <div className="phone">
+      {!phone.connected && phone.url && (
+        <>
+          <img src="/phone-qr.svg" alt="QR code for the phone page" className="qr" />
+          <p className="muted">Scan with Chrome on the phone, tap Start, then put it in your pocket</p>
+        </>
+      )}
+      <dl className="kv">
+        <dt>Clock sync</dt>
+        <dd className="mono">{phone.round_trip_ms === null ? "waiting" : `±${fixed(phone.round_trip_ms / 2, 0)} ms`}</dd>
+        <dt>Samples</dt>
+        <dd className="mono">{phone.received.toLocaleString("en-IN")}</dd>
+      </dl>
+    </div>
   );
 }
 
 export function Revalidations({ items }: { items: Revalidation[] }) {
   if (!items.length) return null;
-  const recent = [...items].reverse().slice(0, 4);
+  const recent = [...items].reverse().slice(0, 5);
   return (
-    <section className="panel revalidations">
-      <h2>Checked after recovery</h2>
+    <section className="card checks">
+      <header className="block-head">
+        <h2>Checked after recovery</h2>
+        <span className="muted">what a returning sensor found</span>
+      </header>
       <ul>
         {recent.map((r) => (
           <li key={`${r.state}-${r.t}`} className={r.confirmed ? "confirmed" : "contradicted"}>
-            <b>{r.confirmed ? "✓ Confirmed" : "✗ Contradicted"}</b> {r.title}: {r.claimed_status} “{valueLabel(r.state, r.claimed)}”,
-            then observed “{valueLabel(r.state, r.observed)}” after a {fixed(r.outage_s, 0)} s outage
+            <span className="check-icon">{r.confirmed ? <CheckIcon draw /> : <CrossIcon draw />}</span>
+            <span>
+              <b>{r.title}</b> {r.confirmed ? "confirmed" : "corrected"}
+              <span className="muted">
+                {" "}
+                {r.claimed_status} “{valueLabel(r.state, r.claimed)}”{r.confirmed ? "" : `, observed “${valueLabel(r.state, r.observed)}”`}
+              </span>
+            </span>
+            <span className="mono muted">{fixed(r.outage_s, 0)} s out</span>
           </li>
         ))}
       </ul>

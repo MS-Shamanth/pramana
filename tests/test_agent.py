@@ -92,3 +92,23 @@ def test_without_a_language_model_the_answer_comes_from_the_facts(monkeypatch):
     result = ask("Is anyone talking?", snapshot(), timeout_s=2)
     assert result["source"] == "facts"
     assert "Nobody is speaking." in result["answer"]
+
+
+def test_warm_up_retries_before_giving_up(monkeypatch):
+    calls = []
+
+    def flaky(messages, timeout_s):
+        calls.append(1)
+        if len(calls) < 3:
+            raise OSError("Ollama is still starting")
+        return "ready"
+
+    monkeypatch.setattr(agent, "_chat", flaky)
+    agent.warm_up(attempts=4, wait_s=0)
+    assert len(calls) == 3 and agent.status["state"] == "ready"
+    def down(messages, timeout_s):
+        raise OSError("down")
+
+    monkeypatch.setattr(agent, "_chat", down)
+    agent.warm_up(attempts=2, wait_s=0)
+    assert agent.status["state"] == "unavailable"
