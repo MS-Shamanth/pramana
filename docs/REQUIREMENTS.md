@@ -1,0 +1,413 @@
+# Pramana: Requirements and Design
+
+> **AI that knows how it knows.**
+>
+> SNH'26 (SpectoV National Hackathon) · Track: **AI** · Problem statement: **SNH-AI-04 SenseFusion: AI for Missing-Sensor Intelligence**
+>
+> Participant: MS Shamanth (individual entry) · Build phase: 1–6 December 2026 · Planned submission: 5 December 2026
+
+Version 1.0, written at the start of the build phase (1 December 2026). This is a living document; changes are tracked in Git.
+
+---
+
+## 1. The problem
+
+Real-world AI systems rarely have every sensor working. Cameras get blocked or go dark, microphones get noisy, and wireless sensors disconnect. Most systems then either stop, or keep reporting stale data as if it were current.
+
+The official challenge asks for a multimodal system that keeps reasoning when inputs disappear, while keeping a clear line between what it observed and what it inferred.
+
+### 1.1 Official required capabilities
+
+| ID | Required capability (SNH-AI-04) | Where Pramana meets it |
+|---|---|---|
+| R1 | Detect missing or degraded modalities | Sensor health engine (§5.4) |
+| R2 | Estimate the reliability of the remaining modalities | Data-driven reliability per sensor and health level (§5.4) |
+| R3 | Generate a temporary representation of missing information | Scene state with inferred and remembered facts (§5.5, §5.7) |
+| R4 | Quantify uncertainty | Calibrated probabilities with intervals (§5.6) |
+| R5 | Continue operating without presenting inference as observation | Evidence status on every fact: observed, inferred, remembered, unknown (§4) |
+| R6 | Recalibrate when the missing sensor becomes available again | Recovery check and gradual reliability restore (§5.8) |
+
+**Expected output (official):** a working prototype demonstrating at least three modalities, intentional sensor failure, adaptive reconstruction and uncertainty visualization. Section 7 describes how we prove each of these with measurements.
+
+---
+
+## 2. What Pramana is
+
+Pramana watches one workspace (a desk with a laptop) through three independent sensors:
+
+- **Vision:** the laptop webcam.
+- **Audio:** the laptop microphone.
+- **Motion:** an Android phone carried in the user's pocket, sending accelerometer and gyroscope readings from a web page.
+
+It keeps a live **scene state**: is the user at the desk, typing, speaking or walking away; is another person present; did a door or knock happen. Every fact carries a probability, the evidence behind it, and an **evidence status**.
+
+When a sensor fails, Pramana says so, keeps working from the remaining evidence, and says clearly which facts are now inferred and which are unknown. When the sensor returns, it checks its earlier inferences against what it now observes.
+
+The name comes from Indian philosophy, where *pramana* means a valid source of knowledge. Two of them map directly onto this problem: *pratyaksha* (direct perception) and *anumana* (inference).
+
+---
+
+## 3. Scope
+
+### 3.1 In scope
+
+A fixed workspace and the short list of states in §3.3. Every state has evidence from at least two sensors, so there is something to fall back on when one fails. The exceptions are speech, and door events when the door is outside the camera's view.
+
+### 3.2 Out of scope
+
+- Reconstructing everything in a room. Pramana recognises a fixed list of states, not arbitrary objects or events.
+- Generating fake images or audio of the hidden scene. Pramana never fabricates sensor data; its reconstruction is a set of labelled, probabilistic facts.
+- Identifying people. Pramana counts people and tracks the phone's carrier; it does not recognise faces or voices.
+- Medical or safety certification.
+
+### 3.3 Scene states and the sensors that support them
+
+| State | Values | Vision (YOLO26) | Audio (AST) | Motion (phone in pocket) |
+|---|---|---|---|---|
+| S1 User at desk | present / absent | **Direct:** person in the desk zone | Indirect: typing or speech nearby | Indirect: carrier still vs walking |
+| S2 User typing | yes / no | **Direct:** wrists near the keyboard zone | Indirect: typing-like sounds (they show that someone nearby is typing, not who) | none |
+| S3 Speech | yes / no | none | **Direct:** speech classes | none |
+| S4 User movement | still / moving / walking | **Direct** when visible: person motion | Indirect: footsteps | **Direct:** step pattern, motion energy |
+| S5 Another person present | yes / no | **Direct:** second person detected | Indirect: door, footsteps | none |
+| S6 Door or knock event | event in the last 10 s | **Direct** only if the door is in frame: movement in a marked door region (YOLO's COCO classes have no "door") | **Direct:** door, knock classes | none |
+
+Notes:
+
+- **The phone measures its own movement**, which means the movement of whoever carries it. It cannot detect other people. Pramana also checks whether the phone is being carried (a phone lying on a table is flat and almost motionless) and ignores motion evidence about the user when it is not.
+- **Speech (S3) is audio-only by nature.** When the microphone fails, Pramana reports speech as *unknown* instead of guessing. This is intentional and is part of the demo.
+- **S5 and S6 need a helper** (someone to walk in, talk, knock) and a camera angle that includes the door. They are P0 if a helper is available for the Dec 2 recordings; otherwise they move to P1.
+
+---
+
+## 4. Evidence status: how Pramana talks
+
+Every fact in the scene state has this shape:
+
+```json
+{
+  "state": "user_typing",
+  "value": "yes",
+  "probability": 0.66,
+  "interval": [0.55, 0.76],
+  "status": "inferred",
+  "evidence": [
+    { "sensor": "audio", "signal": "typing-like sound", "strength": 0.92, "age_s": 0.4 }
+  ],
+  "unavailable": ["vision"],
+  "statement": "Typing-like sound detected. Someone may be typing nearby. Visual confirmation unavailable."
+}
+```
+
+| Status | Meaning | Rule |
+|---|---|---|
+| **Observed** | A healthy sensor that directly measures this state currently supports it | At least one *direct* sensor for the state is healthy and its evidence is current |
+| **Inferred** | Supported only by indirect sensors | No healthy direct sensor; current indirect evidence moves the probability away from the prior |
+| **Remembered** | Based only on past observations | No current evidence; the probability comes from the temporal model (§5.5) |
+| **Unknown** | Not enough evidence either way | The interval is too wide to call (for yes/no states, it contains 0.5), or no relevant sensor is healthy |
+
+**Hard rule:** a fact may be labelled *observed* only if a direct sensor for that state is healthy at that moment. Every output is checked against this rule automatically, and violations are counted as *status errors* in the experiments (§7.3).
+
+**Statements** follow a fixed three-part pattern:
+
+1. what was detected ("Typing-like sound detected."),
+2. what it may mean, with wording that matches the calibrated probability ("may" for 0.55–0.7, "likely" for 0.7–0.9, "very likely" above 0.9),
+3. what is unavailable ("Visual confirmation unavailable.").
+
+In P0, statements come from templates. In P1, a local language model may rephrase them, but only from the same structured fact, and a checker rejects any rephrasing that raises certainty or claims a direct observation that did not happen.
+
+---
+
+## 5. Architecture
+
+```text
+Webcam ─────────► Vision perception (YOLO26) ──┐
+Microphone ─────► Audio perception (AST) ──────┼─► Sensor health ─► Fusion + ──────► Uncertainty ─► Scene state ─► Dashboard
+Phone (pocket) ─► Motion features ─────────────┘   & reliability     temporal model     & evidence        │
+                                                                                                         └─► P1: tool layer ─► voice agent, MCP server
+Recorder ◄── all raw streams      Replay ──► same pipeline, same failure injection
+```
+
+### 5.1 Sensor layer
+
+- **Webcam:** OpenCV capture, 640×480 at 15–30 fps.
+- **Microphone:** sounddevice, 16 kHz mono.
+- **Phone:** a page served by Pramana and opened in Chrome on Android streams DeviceMotion readings (acceleration, gravity, rotation rate) at about 50–60 Hz over a WebSocket. Chrome only exposes motion sensors on secure (HTTPS) pages (§11).
+- **Timing:** every reading is timestamped on the laptop's clock. The phone's clock offset is estimated with a ping exchange when it connects and refreshed during the session.
+
+### 5.2 Recorder and replay
+
+- Any session can be recorded: video frames with timestamps, audio as WAV with its start time, and motion as JSON lines.
+- **Replay** feeds recorded streams through exactly the same pipeline as live input.
+- **Failure injection** works identically live and in replay: blackout, freeze, blur or dim, added noise, dropout (the stream stops) and delayed packets. Physical failures (covering the camera, muting the microphone, disconnecting the phone) also work live.
+- Replay is how the experiments (§7) are run under identical conditions, and how the demo avoids depending on one lucky live run.
+- Raw recordings stay on the laptop in `data/` and are never committed, because they contain the participant's face and voice.
+
+### 5.3 Perception
+
+- **Vision:** the Ultralytics YOLO26 pose model on the GPU. One pass gives person boxes and 17 body keypoints per person (about 22 ms per frame on this laptop, measured during setup). Derived features: person count, person in the desk zone, wrists in the keyboard zone, person motion, a person entering or leaving the frame, and movement in a marked door region. Person IDs across frames come from Ultralytics' built-in tracker.
+- **Audio:** the Audio Spectrogram Transformer (AST) fine-tuned on AudioSet (527 sound classes), on the GPU, over sliding windows of about 2 s with a 0.5–1 s hop. Outputs: probabilities for the relevant classes (speech, typing, computer keyboard, footsteps, door, knock and others) plus an embedding vector. Fallback if latency or accuracy on short windows is poor: YAMNet.
+- **Motion:** features over 2 s windows: motion energy, step frequency (from acceleration peaks), orientation and variance. Used to classify the carrier's movement and whether the phone is being carried at all.
+
+### 5.4 Sensor health and reliability
+
+Each sensor gets a health status (**OK**, **DEGRADED** or **FAILED**) on every update, from signal checks:
+
+| Sensor | Checks |
+|---|---|
+| Camera | No frames or a frame-rate drop; frozen frames (near-zero difference between frames); darkness (mean brightness); blockage (very low variation across the image); blur (variance of the Laplacian) |
+| Microphone | No audio or buffer underruns; digital silence; clipping; noise level far above the session's baseline |
+| Phone | No packets or stale data; packet-rate drop; physically impossible readings; phone not being carried |
+
+**Reliability is estimated from data, not set by hand.** For each sensor and health level, it is how accurate that sensor's classifiers were under that condition in our recordings. Degraded sensors contribute with reduced reliability; failed sensors contribute nothing.
+
+### 5.5 Fusion and temporal model
+
+- Each sensor has its own classifier per state (§6), producing a probability.
+- **Fusion** combines whichever sensors are currently healthy, weighted by reliability. It is trained with random sensor dropout so it works for any subset of sensors instead of assuming all are present. Recent research found that models trained only on complete inputs can do worse than single-sensor models when one input disappears [1]; dropout training is our guard against that, and baseline B3 (§7.2) tests it.
+- **Temporal model:** a hidden Markov model per state carries beliefs forward between updates. Its transition probabilities are learned from our recordings, so a remembered fact loses confidence at the rate that state actually changes, not on a fixed timer.
+- A missing sensor widens uncertainty only for the states it was informative about. Losing the microphone does not weaken what the camera still sees.
+
+### 5.6 Uncertainty and evidence
+
+- Probabilities are calibrated on held-out sessions, separately for each sensor-availability condition (all sensors, camera missing, audio missing, motion missing), using temperature scaling or isotonic regression.
+- Each probability also gets an interval (bootstrap or conformal [2]), which drives the *unknown* rule in §4.
+- **Evidence attribution:** each fact lists the sensors and signals that contributed and how much.
+
+### 5.7 Scene state output
+
+The scene state (facts, statuses, statements and sensor health) is published over a WebSocket several times per second.
+
+### 5.8 Recovery
+
+When a failed sensor returns to OK:
+
+1. **Revalidation:** Pramana compares the facts it inferred during the outage with what the returning sensor now observes, and reports the result (for example "2 of 2 inferences confirmed").
+2. **Gradual trust:** the sensor's reliability is restored as its readings agree with the other sensors, rather than instantly.
+3. **Logging:** revalidation outcomes are recorded for the experiment report.
+
+### 5.9 Dashboard
+
+React, Vite and TypeScript, connected over WebSocket:
+
+- live camera preview with detections;
+- sensor health panel with one-click failure switches per sensor and failure type;
+- scene cards: solid for observed, dashed for inferred, faded for remembered, grey for unknown, with probability bars, intervals and evidence chips;
+- timeline of facts and sensor health;
+- recovery panel with revalidation results;
+- results view with the experiment tables.
+
+---
+
+## 6. Learning: the camera teaches the other senses
+
+The audio and motion classifiers need labelled training data. We get it from our own recordings:
+
+1. Record sessions with all sensors healthy, covering the states in §3.3.
+2. Label automatically from the camera where it is the direct sensor (presence, typing posture, person count, walking out of frame), and from audio where audio is direct (speech, door, knock).
+3. Spot-check and correct the labels by hand with a simple timeline labelling tool.
+4. Train audio-only and motion-only classifiers per state (small models such as logistic regression or gradient boosting on AST embeddings and motion features).
+5. Validate on sessions never used for training. Data is split **by session**, not by time window, to avoid leakage between neighbouring windows.
+
+This training is offline in P0. Updating the models live after a sensor returns is a P2 extra (§8), kept only if a held-out check shows it improves accuracy.
+
+---
+
+## 7. How we prove it works
+
+### 7.1 Conditions
+
+| Condition | Available sensors |
+|---|---|
+| Normal | Camera + audio + motion |
+| Camera failure | Audio + motion |
+| Audio failure | Camera + motion |
+| Motion failure | Camera + audio |
+| Recovery | All three, after an outage |
+
+Failures are injected into recorded test sessions (blackout, freeze, noise, dropout) so every method sees exactly the same data. Live physical failures are used for the demo.
+
+### 7.2 Baselines
+
+- **B1 Last observation:** when a sensor fails, keep its last value.
+- **B2 Remaining sensors, equal weight:** average the remaining sensors' classifiers, with no reliability estimate and no temporal model.
+- **B3 Full-input fusion:** the same fusion model trained without sensor dropout (tests the finding in [1]).
+
+### 7.3 Metrics
+
+For each state and condition:
+
+- **Classification:** balanced accuracy and macro F1.
+- **Calibration:** Brier score and expected calibration error (ECE).
+- **Status errors:** facts labelled *observed* without a healthy direct sensor (target: zero), and facts labelled *inferred* or *unknown* although direct evidence was available.
+- **Failure detection latency:** time from an injected failure to FAILED status.
+- **Recovery latency:** time from a sensor's return to OK status with revalidation complete.
+- **Revalidation rate:** share of inferences confirmed when the sensor returned.
+
+### 7.4 Data
+
+- Target: about 10 sessions of 5–8 minutes, recorded by the participant (plus a helper for S5 and S6 if available), mixing scripted and unscripted segments.
+- Split by session into train, validation (for calibration) and test.
+- All reported numbers come from real runs on these recordings. The dataset is self-recorded and disclosed as such; raw video and audio are not published.
+
+---
+
+## 8. Priorities
+
+### P0: core (must ship)
+
+- Three sensor streams (webcam, microphone, phone) with shared timestamps.
+- Recorder, replay and failure injection.
+- Perception: YOLO26, AST and motion features.
+- Sensor health and reliability.
+- Fusion with sensor dropout, and the temporal model.
+- Calibrated uncertainty with evidence status and statements.
+- Recovery and revalidation.
+- Dashboard.
+- The five-condition experiment with baselines and metrics.
+- README with architecture, results, setup steps and disclosures.
+
+### P1: standout features (in this order, once the day's core is committed)
+
+1. **Spoken output:** the browser's built-in speech reads statements aloud.
+2. **Shared tool layer:** read-only functions over the scene state (current scene, sensor health, evidence for a fact, recent history).
+3. **Voice agent:** ask "Can you see me?" or "Did anyone come in?". A local model (Gemma 4 via Ollama), with Whisper for speech input, answers only from tool results; the §4 checker blocks unsupported claims.
+4. **MCP server:** the same tools exposed through the Model Context Protocol, so other AI assistants can ask Pramana what is happening.
+
+### P2: extras
+
+5. **CLAP sound search:** describe a sound in words (for example "pressure cooker whistle") and search for it.
+6. **Live learning after recovery:** kept only if a held-out check shows improvement.
+7. **Hosted replay:** the replay version online, so judges can try it without the laptop.
+8. **SAM 3 object search by name.** Lowest priority: a large model that competes for GPU memory and is not part of the missing-sensor requirement.
+
+**Rule:** P1 and P2 features only *read* the scene state. They never feed back into fusion, so they cannot change the core's behaviour or the experiment numbers.
+
+---
+
+## 9. Build plan (25% per day)
+
+| Day | Milestone | Core work | Pass check | Extras if ahead |
+|---|---|---|---|---|
+| Dec 1 | 25% | Docs and environment; three sensor streams with timestamps; recorder and replay; YOLO26, AST and motion features; sensor health checks | All three streams run live; a recorded 1-minute session replays with identical perception output; covering the camera is reported as FAILED within 1 s | P2 #5 |
+| Dec 2 | 50% | Record and label sessions; per-sensor classifiers; fusion with dropout; temporal model; first comparison with baselines | Classifiers and fusion evaluated on held-out sessions; first comparison table | Continue P2 #5 |
+| Dec 3 | 75% | Calibration and intervals; evidence status and statements; recovery and revalidation; dashboard | Zero status errors on test sessions; ECE reported per condition; dashboard shows observed / inferred / unknown and recovery live | P1 #1 → #2 → #3 → #4 |
+| Dec 4 | 100% | Full experiment; results tables and charts; README; polish; **code freeze** | Results for all five conditions and three baselines; a fresh clone sets up from the README | Finish P1, then P2 #6 → #7 → #8 |
+| Dec 5 | Submit | Demo video, slides, final disclosures, submission | Submission confirmed | none |
+
+Commits happen throughout each day, and the end of each day is tagged `v0.25`, `v0.5`, `v0.75` and `v1.0`. Anything unfinished at the Dec 4 code freeze is documented as future work.
+
+---
+
+## 10. Technology
+
+| Area | Choice | Why |
+|---|---|---|
+| Language and environment | Python 3.12, managed with uv | Reproducible, fast installs |
+| Deep learning | PyTorch 2.14 with the CUDA 13.0 build | Supports the RTX 5050 (Blackwell, compute capability 12.0) GPU |
+| Vision | Ultralytics YOLO26 (detection and pose) | Latest YOLO generation (January 2026), real-time on the laptop GPU |
+| Audio | AST fine-tuned on AudioSet, via Hugging Face Transformers | Same AudioSet labels as YAMNet but more accurate; runs in PyTorch; shares its library with CLAP (P2); avoids adding TensorFlow on Windows |
+| Classical ML and calibration | scikit-learn, NumPy, SciPy, pandas | Classifiers, calibration and metrics |
+| Capture | OpenCV (camera), sounddevice (microphone) | Standard and Windows-friendly |
+| Server | FastAPI with WebSockets | Streams the scene state and receives phone data |
+| Phone | Web page in Chrome on Android, DeviceMotion API | No app needed |
+| Dashboard | React, Vite, TypeScript | Responsive live interface |
+| P1 | Ollama with Gemma 4, Whisper, MCP Python SDK | Local voice agent and AI-assistant access |
+| P2 | CLAP, SAM 3 | Sound search and object search |
+
+**Hardware:** Intel Core i7-13620H, 24 GB RAM, NVIDIA GeForce RTX 5050 Laptop GPU (8 GB). Everything runs locally, so camera and microphone data never leave the laptop.
+
+### 10.1 Setup verification (1 December 2026)
+
+`scripts/check_env.py` checks the environment without opening the camera or recording audio. Results on the build laptop:
+
+| Check | Result |
+|---|---|
+| GPU | RTX 5050 Laptop GPU, compute capability 12.0, 7.9 GB, PyTorch 2.14.1+cu130 |
+| YOLO26 detection (`yolo26n`) | 4 people found in the Ultralytics sample image, about 21 ms per frame |
+| YOLO26 pose (`yolo26n-pose`) | 4 people with 17 keypoints each, about 22 ms per frame |
+| AST audio model | top label "Sine wave" for a 440 Hz test tone, about 20 ms per 2 s window, 527 classes |
+| Audio input | 15 input devices; default is the built-in microphone array |
+
+These timings leave room for real-time use: about 45 camera frames per second for vision and about 50 audio windows per second.
+
+---
+
+## 11. Phone connection
+
+Chrome on Android exposes motion sensors only on secure pages. Options, in order of preference:
+
+1. HTTPS on the laptop's local network address with a self-signed certificate (accept the browser warning once on the phone).
+2. Chrome's "insecure origins treated as secure" setting for the laptop's address.
+3. USB port forwarding through Chrome remote debugging, so the phone opens the page as `localhost`.
+
+Options 1 and 2 need the phone and laptop on the same Wi-Fi. To be tested on Dec 1.
+
+---
+
+## 12. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Three live streams are hard to integrate | Recorder and replay from Day 1; experiments run on replay |
+| Too little labelled data | Camera-derived labels plus hand checks; short scripted sessions |
+| Phone clock drift | Ping-based offset estimate, refreshed during the session |
+| GPU memory (8 GB) | YOLO26 and AST are small; P1 and P2 models load only when used |
+| Slow internet (PyTorch took 26 minutes to download during setup) | Download large P1 models (Gemma 4, Whisper) in the background by Day 2, not on Day 3 |
+| Classifier errors under real noise | Reported honestly per condition; *unknown* instead of a confident wrong answer |
+| Scope creep | P1 and P2 only after the day's core is committed |
+| Judges cannot reproduce the laptop setup | Demo video; setup steps in the README; hosted replay (P2) |
+
+---
+
+## 13. Third-party components and disclosure
+
+The Official Rules require disclosure of significant third-party technologies, models, datasets and services. This list is kept current in the README.
+
+| Component | Use | Licence |
+|---|---|---|
+| Ultralytics YOLO26 | Person detection and pose | AGPL-3.0 |
+| AST checkpoint `MIT/ast-finetuned-audioset-10-10-0.4593` | Sound classification | BSD-3-Clause |
+| AudioSet (labels used by the AST checkpoint) | Sound class names | CC BY 4.0 (dataset), CC BY-SA 4.0 (ontology) |
+| PyTorch, torchvision | Deep learning runtime | BSD-3-Clause |
+| Hugging Face Transformers | Model loading | Apache-2.0 |
+| OpenCV | Camera capture and image checks | Apache-2.0 |
+| sounddevice | Microphone capture | MIT |
+| FastAPI | Server | MIT |
+| scikit-learn | Classifiers and calibration | BSD-3-Clause |
+| React, Vite | Dashboard | MIT |
+| P1 and P2, when used: Ollama, Gemma 4, Whisper, MCP Python SDK, CLAP, SAM 3 | Voice agent, AI-assistant access, sound and object search | Confirmed and listed when added |
+
+**Licensing note:** Ultralytics YOLO is licensed under AGPL-3.0, which requires the project's source code to be available under a compatible licence. The plan is to publish Pramana under AGPL-3.0 when the repository is made public.
+
+**AI-assisted development:** the code is written with an AI coding assistant (Kiro), and the design was reviewed with ChatGPT. The participant reviews the work and is responsible for being able to explain all of it, as the Official Rules require.
+
+---
+
+## 14. Submission checklist (from the Official Rules)
+
+- [ ] Participant name and Registration ID (or registered phone number)
+- [ ] Track: AI
+- [ ] Project title: Pramana
+- [ ] Problem statement: SNH-AI-04 SenseFusion
+- [ ] Solution overview
+- [ ] Key features
+- [ ] Technology stack
+- [ ] Technical architecture and workflow
+- [ ] GitHub repository (made public before submission)
+- [ ] Live demo (hosted replay, if completed)
+- [ ] Demo video
+- [ ] Project documentation (README and this document)
+- [ ] AI, model and dataset details (§13 and §7.4)
+
+The submission window opens on 3 December. Planned submission: 5 December. Deadline: 6 December.
+
+---
+
+## References
+
+1. *Do More Modalities Always Help? A Geometric Perspective on Missing-Modality Robustness.* arXiv:2610.04792, 2026. <https://arxiv.org/abs/2610.04792>
+2. *Conformal Fusion Under Missing Modalities.* arXiv:2608.07183, 2026 (preprint). <https://arxiv.org/abs/2608.07183>
+3. *Deep Multimodal Learning with Missing Modality: A Survey.* arXiv:2409.07825. <https://arxiv.org/abs/2409.07825>
+4. Ultralytics YOLO26 documentation. <https://docs.ultralytics.com/models/yolo26/>
+5. Gong, Chung and Glass. *AST: Audio Spectrogram Transformer.* Interspeech 2021. arXiv:2104.01778. <https://arxiv.org/abs/2104.01778>
+6. Elizalde et al. *CLAP: Learning Audio Concepts From Natural Language Supervision.* arXiv:2206.04769. <https://arxiv.org/abs/2206.04769>
