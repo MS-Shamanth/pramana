@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Ask } from "./components/Ask";
 import { FactCard } from "./components/FactCard";
 import { CameraView, MotionPanel, PhonePanel, Revalidations, SoundPanel } from "./components/Panels";
 import { Results } from "./components/Results";
@@ -87,6 +88,7 @@ export default function App() {
             </div>
           </section>
           <Revalidations items={snapshot.scene?.revalidations ?? []} />
+          <Ask />
           <section className="panel">
             <h2>
               Last two minutes <span className="sub">sensor health and how each fact was known</span>

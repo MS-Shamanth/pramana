@@ -192,6 +192,12 @@ button.break.on { background: var(--fail); color: #1d0a0d; border-color: var(--f
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 12.5px; }
 .kv span { color: var(--faint); }
 .kv b { font-weight: 550; }
+.ask form { display: flex; gap: 8px; }
+.ask input { flex: 1; padding: 9px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-border); color: var(--text); }
+.ask .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ask .answer { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(109, 139, 255, 0.08); border: 1px solid rgba(109, 139, 255, 0.25); }
+.ask .answer p { margin: 0 0 8px; line-height: 1.5; font-size: 15px; }
+.ask details { margin-top: 8px; color: var(--faint); }
 .results { width: 100%; border-collapse: collapse; font-size: 13px; }
 .results th, .results td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--panel-border); }
 .results th { color: var(--faint); font-weight: 600; font-size: 12px; }

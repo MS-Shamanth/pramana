@@ -53,6 +53,10 @@ class StepRequest(BaseModel):
     index: int | None = None
 
 
+class AskRequest(BaseModel):
+    question: str
+
+
 APP_DIR = Path(__file__).resolve().parent / "web" / "app"  # built React dashboard (dashboard/)
 
 
@@ -77,6 +81,14 @@ def create_dashboard_app(runtime: LiveRuntime) -> FastAPI:
     @app.get("/api/state")
     def state() -> dict:
         return runtime.snapshot()
+
+    @app.post("/api/ask")
+    async def ask(request: AskRequest) -> dict:
+        """Answer a question about the scene from the current facts (see pramana.agent)."""
+        from .agent import ask as ask_model
+
+        snapshot = runtime.snapshot()
+        return await asyncio.to_thread(ask_model, request.question, snapshot)
 
     @app.get("/api/results")
     def results() -> dict:
