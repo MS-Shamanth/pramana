@@ -31,7 +31,9 @@ uv run pramana live
 
 The dashboard only listens on `127.0.0.1`, so nobody else on the network can see the camera. The phone page accepts motion data only with the random token in the QR code.
 
-Options: `--no-camera`, `--no-mic`, `--no-phone`, `--camera N`, `--backend dshow|msmf`.
+If the phone page shows "Secure page: no" or "No motion data", use the plain-HTTP fallback: run `uv run pramana live --phone-http`, then on the phone open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, enable it, add the address shown (for example `http://10.83.180.95:8080`), relaunch Chrome and scan the new QR code.
+
+Options: `--no-camera`, `--no-mic`, `--no-phone`, `--phone-http`, `--camera N`, `--backend dshow|msmf`.
 
 ## Replay
 

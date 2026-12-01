@@ -61,7 +61,8 @@ $("secure").className = window.isSecureContext ? "ok" : "bad";
 function setStatus(text, cls) { $("status").textContent = text; $("status").className = "status " + (cls || ""); }
 
 function connect() {
-  ws = new WebSocket(`wss://${location.host}/ws/phone?k=${encodeURIComponent(token)}`);
+  const scheme = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${scheme}://${location.host}/ws/phone?k=${encodeURIComponent(token)}`);
   $("conn").textContent = "connecting…"; $("conn").className = "warn";
   ws.onopen = () => {
     $("conn").textContent = "connected"; $("conn").className = "ok";

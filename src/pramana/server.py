@@ -179,7 +179,9 @@ async def serve(
     runtime: LiveRuntime,
     token: str,
     cert: tuple[str, str] | None,
+    phone_port: int | None,
 ) -> None:
+    """Run the dashboard and, if ``phone_port`` is set, the phone page (HTTPS when ``cert``)."""
     cfg = runtime.settings.server
     servers = [
         _Server(
@@ -191,16 +193,16 @@ async def serve(
             )
         )
     ]
-    if runtime.phone is not None and cert is not None:
+    if runtime.phone is not None and phone_port is not None:
+        tls = {"ssl_certfile": cert[0], "ssl_keyfile": cert[1]} if cert else {}
         servers.append(
             _Server(
                 uvicorn.Config(
                     create_phone_app(runtime, token),
                     host="0.0.0.0",
-                    port=cfg.phone_port,
-                    ssl_certfile=cert[0],
-                    ssl_keyfile=cert[1],
+                    port=phone_port,
                     log_level="warning",
+                    **tls,
                 )
             )
         )

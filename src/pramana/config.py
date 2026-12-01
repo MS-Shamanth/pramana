@@ -130,6 +130,7 @@ class HealthConfig:
 class ServerConfig:
     dashboard_port: int = 8000  # http://127.0.0.1 only
     phone_port: int = 8443  # https on the local network, for the phone page
+    phone_http_port: int = 8080  # plain http fallback (Chrome flag or USB port forwarding)
     state_interval_s: float = 0.2
 
 

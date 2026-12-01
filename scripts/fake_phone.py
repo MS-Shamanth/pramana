@@ -20,13 +20,17 @@ import websockets
 async def run(url: str, seconds: float) -> None:
     parts = urllib.parse.urlparse(url)
     token = urllib.parse.parse_qs(parts.query).get("k", [""])[0]
-    ws_url = f"wss://{parts.netloc}/ws/phone?k={token}"
-    context = ssl.create_default_context()
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE  # the laptop uses a self-signed certificate
+    secure = parts.scheme == "https"
+    ws_url = f"{'wss' if secure else 'ws'}://{parts.netloc}/ws/phone?k={token}"
+    context = None
+    if secure:
+        context = ssl.create_default_context()
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE  # the laptop uses a self-signed certificate
+    tls = {"ssl": context} if context else {}
 
     try:
-        async with websockets.connect(ws_url.replace(token, "wrong"), ssl=context) as ws:
+        async with websockets.connect(ws_url.replace(token, "wrong"), **tls) as ws:
             await ws.recv()
         print("WARNING: a wrong token was accepted")
     except websockets.ConnectionClosed as closed:
@@ -39,7 +43,7 @@ async def run(url: str, seconds: float) -> None:
     def phone_ms() -> float:  # a phone clock that runs 1000 s ahead of the laptop's
         return (time.perf_counter() - origin + 1000.0) * 1000.0
 
-    async with websockets.connect(ws_url, ssl=context) as ws:
+    async with websockets.connect(ws_url, **tls) as ws:
         await ws.send(json.dumps({"type": "hello", "ua": "fake phone", "secure": True}))
         seq, sent, end = 0, 0, time.perf_counter() + seconds
 

@@ -53,12 +53,21 @@ def cmd_live(args: argparse.Namespace) -> int:
     )
     token = secrets.token_urlsafe(12)
     cert = None
+    phone_port = None
     if not args.no_phone:
         ips = lan_addresses()
-        if ips:
+        host = ips[0] if ips else "localhost"
+        if args.phone_http:
+            # Fallback when Chrome refuses motion sensors on a self-signed page: open
+            # chrome://flags/#unsafely-treat-insecure-origin-as-secure on the phone and add this
+            # address, or forward the port over USB and open it as localhost.
+            phone_port = settings.server.phone_http_port
+            runtime.phone_url = f"http://{host}:{phone_port}/phone?k={token}"
+        elif ips:
             cert_path, key_path = ensure_certificate(settings.paths.certs, ips)
             cert = (str(cert_path), str(key_path))
-            runtime.phone_url = f"https://{ips[0]}:{settings.server.phone_port}/phone?k={token}"
+            phone_port = settings.server.phone_port
+            runtime.phone_url = f"https://{host}:{phone_port}/phone?k={token}"
         else:
             print("No local network address found: the phone page is off.")
     runtime.start()
@@ -72,7 +81,7 @@ def cmd_live(args: argparse.Namespace) -> int:
         print("              (scan the QR code on the dashboard with Chrome on the phone)")
     print("  Press Ctrl+C to stop.\n", flush=True)
     try:
-        asyncio.run(serve(runtime, token, cert))
+        asyncio.run(serve(runtime, token, cert, phone_port))
     except KeyboardInterrupt:
         pass
     finally:
@@ -164,6 +173,11 @@ def main(argv: list[str] | None = None) -> int:
     live.add_argument("--no-camera", action="store_true")
     live.add_argument("--no-mic", action="store_true")
     live.add_argument("--no-phone", action="store_true")
+    live.add_argument(
+        "--phone-http",
+        action="store_true",
+        help="serve the phone page over plain HTTP on port 8080 (fallback, see README)",
+    )
     live.add_argument("--record", metavar="NAME", help="start recording immediately")
     live.set_defaults(func=cmd_live)
 
