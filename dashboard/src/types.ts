@@ -50,6 +50,8 @@ export interface Revalidation {
 export interface Vision {
   n: number;
   primary: number | null;
+  // Replays only: boxes and keypoints ([x, y, confidence], relative to the image size).
+  persons?: { id: number | null; box: [number, number, number, number] | null; kp: [number, number, number][] | null }[];
   face_visible?: boolean;
   facing_camera?: boolean | null;
   hands_low?: boolean | null;

@@ -1,0 +1,34 @@
+"""Screenshots of the demo replay at chosen moments (UI review; no sensors involved).
+
+    uv run python scripts/replay_shots.py [base url]
+Needs `pramana live` or `pramana demo` serving the dashboard. Writes docs/screenshots/replay-*.png.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parents[1] / "docs" / "screenshots"
+SHOT = Path(__file__).resolve().parent / "screenshot.py"
+MOMENTS = {
+    "replay-1-camera-failed": 32,
+    "replay-2-camera-back": 49,
+    "replay-3-microphone-failed": 75,
+    "replay-4-walking": 110,
+    "replay-5-phone-failed": 130,
+}
+
+
+def main() -> None:
+    base = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, t in MOMENTS.items():
+        url = f"{base}/?replay=demo&t={t}&paused=1"
+        subprocess.run([sys.executable, str(SHOT), url, str(OUT / f"{name}.png"), "1600", "1500"],
+                       check=False, timeout=120)  # fmt: skip
+
+
+if __name__ == "__main__":
+    main()

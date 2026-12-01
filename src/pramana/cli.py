@@ -183,6 +183,46 @@ def cmd_train(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_export_replay(args: argparse.Namespace) -> int:
+    from .replay_export import export_session, export_synthetic, write
+
+    if args.synthetic:
+        replay = export_synthetic(args.synthetic, args.seed)
+    elif args.session:
+        replay = export_session(_resolve_session(_settings(args), args.session))
+    else:
+        raise SystemExit("give a session, or --synthetic demo")
+    out = write(replay, Path(args.out))
+    size = out.stat().st_size / 1e6
+    print(f"{len(replay['frames'])} steps of {replay['meta']['name']} ({size:.1f} MB) -> {out}")
+    return 0
+
+
+def cmd_demo(args: argparse.Namespace) -> int:
+    """Serve the dashboard's replay view only: no sensors, models or GPU needed."""
+    import threading
+    import webbrowser
+
+    import uvicorn
+    from fastapi import FastAPI
+    from fastapi.responses import FileResponse
+    from fastapi.staticfiles import StaticFiles
+
+    from .server import APP_DIR
+
+    if not (APP_DIR / "replay" / f"{args.name}.json").exists():
+        raise SystemExit(f"no replay named {args.name!r} in {APP_DIR / 'replay'}")
+    app = FastAPI(docs_url=None, redoc_url=None)
+    app.mount("/assets", StaticFiles(directory=APP_DIR / "assets"), name="assets")
+    app.mount("/replay", StaticFiles(directory=APP_DIR / "replay"), name="replay")
+    app.get("/")(lambda: FileResponse(APP_DIR / "index.html"))
+    url = f"http://127.0.0.1:{args.port}/?replay={args.name}"
+    print(f"Replay: {url}  (Ctrl+C to stop)", flush=True)
+    threading.Timer(1.5, webbrowser.open, (url,)).start()
+    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+    return 0
+
+
 def cmd_mcp(args: argparse.Namespace) -> int:
     from .mcp_server import main as mcp_main
 
@@ -248,6 +288,20 @@ def main(argv: list[str] | None = None) -> int:
 
     mcp = sub.add_parser("mcp", help="MCP server so AI assistants can ask Pramana (read-only)")
     mcp.set_defaults(func=cmd_mcp)
+
+    export = sub.add_parser(
+        "export-replay", help="save a session for the dashboard's replay view (no images or audio)"
+    )
+    export.add_argument("session", nargs="?", help="a recorded session (name or folder)")
+    export.add_argument("--synthetic", metavar="PROTOCOL", help="synthetic inputs, e.g. demo")
+    export.add_argument("--seed", type=int, default=7)
+    export.add_argument("--out", default="dashboard/public/replay/demo.json")
+    export.set_defaults(func=cmd_export_replay)
+
+    demo = sub.add_parser("demo", help="watch the demo replay in the browser (no sensors needed)")
+    demo.add_argument("name", nargs="?", default="demo", help="replay name (default: demo)")
+    demo.add_argument("--port", type=int, default=8000)
+    demo.set_defaults(func=cmd_demo)
 
     evaluate = sub.add_parser("evaluate", help="run the experiments (leave one session out)")
     evaluate.add_argument("--out", default="docs/results", help="folder for the report")

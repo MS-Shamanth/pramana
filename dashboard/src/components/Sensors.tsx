@@ -11,7 +11,7 @@ const KEY_STATS: Record<Sensor, [string, string, number][]> = {
   phone: [["rate_hz", "samples/s", 0], ["lag_s", "delay s", 2], ["accel_magnitude", "accel m/s²", 1]],
 };
 
-function SensorCard({ sensor, snapshot }: { sensor: Sensor; snapshot: Snapshot }) {
+function SensorCard({ sensor, snapshot, readOnly }: { sensor: Sensor; snapshot: Snapshot; readOnly: boolean }) {
   const health = snapshot.health[sensor];
   const active = snapshot.failures[sensor];
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +40,16 @@ function SensorCard({ sensor, snapshot }: { sensor: Sensor; snapshot: Snapshot }
         ))}
       </div>
       <div className="break-row">
-        <span className="break-label">Break it:</span>
+        <span className="break-label">{readOnly ? "Failure:" : "Break it:"}</span>
         {snapshot.failure_kinds[sensor].map((kind) => (
-          <button key={kind} type="button" className={active === kind ? "break on" : "break"} onClick={() => toggle(kind)}>
+          <button
+            key={kind}
+            type="button"
+            className={active === kind ? "break on" : "break"}
+            onClick={() => toggle(kind)}
+            disabled={readOnly}
+            title={readOnly ? "In the replay, sensors fail when the script says so" : `Simulate a ${kind}`}
+          >
             {kind}
           </button>
         ))}
@@ -52,13 +59,13 @@ function SensorCard({ sensor, snapshot }: { sensor: Sensor; snapshot: Snapshot }
   );
 }
 
-export function SensorPanel({ snapshot }: { snapshot: Snapshot }) {
+export function SensorPanel({ snapshot, readOnly = false }: { snapshot: Snapshot; readOnly?: boolean }) {
   return (
     <section className="panel">
       <h2>Sensor health</h2>
       <div className="sensor-list">
         {SENSORS.map((s) => (
-          <SensorCard key={s} sensor={s} snapshot={snapshot} />
+          <SensorCard key={s} sensor={s} snapshot={snapshot} readOnly={readOnly} />
         ))}
       </div>
     </section>

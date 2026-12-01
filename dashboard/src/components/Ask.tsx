@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { answerFromFacts } from "../answer";
 import { SensorIcon } from "../icons";
 import { post } from "../live";
 import { say } from "../speech";
-import type { Assistant, VoiceInfo } from "../types";
+import type { Assistant, Snapshot, VoiceInfo } from "../types";
 
 interface Answer {
   answer: string;
@@ -34,7 +35,17 @@ function modelLine(assistant: Assistant | undefined): { text: string; tone: stri
 }
 
 /** Ask Pramana a question, typed or spoken; it answers only from its current facts. */
-export function Ask({ assistant, voice, speak }: { assistant?: Assistant; voice?: VoiceInfo | null; speak: boolean }) {
+export function Ask({
+  assistant,
+  voice,
+  speak,
+  offline,
+}: {
+  assistant?: Assistant;
+  voice?: VoiceInfo | null;
+  speak: boolean;
+  offline?: () => Snapshot; // replay: answer in the browser from this snapshot's statements
+}) {
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState<null | "thinking" | "listening" | "transcribing">(null);
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -49,8 +60,12 @@ export function Ask({ assistant, voice, speak }: { assistant?: Assistant; voice?
 
   const submit = async (q: string) => {
     if (!q.trim() || busy) return;
-    setBusy("thinking");
     setError(null);
+    if (offline) {
+      show({ answer: answerFromFacts(q, offline()), source: "facts", question: q }, false);
+      return;
+    }
+    setBusy("thinking");
     try {
       show({ ...((await post("/api/ask", { question: q })) as Answer), question: q }, false);
     } catch (e) {
@@ -99,7 +114,9 @@ export function Ask({ assistant, voice, speak }: { assistant?: Assistant; voice?
   });
   useEffect(() => clearTimer, []);
 
-  const model = modelLine(assistant);
+  const model = offline
+    ? { text: "replay: answers come from the facts' own statements (live, Gemma 4 answers on the laptop)", tone: "muted" }
+    : modelLine(assistant);
   const voiceTitle = !voice
     ? "The microphone is switched off"
     : voice.state === "unavailable"
@@ -118,7 +135,7 @@ export function Ask({ assistant, voice, speak }: { assistant?: Assistant; voice?
         }}
       >
         <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about the room…" aria-label="Question" />
-        <button
+        {!offline && <button
           type="button"
           className={busy === "listening" ? "mic on" : "mic"}
           title={voiceTitle}
@@ -127,7 +144,7 @@ export function Ask({ assistant, voice, speak }: { assistant?: Assistant; voice?
           onClick={() => (busy === "listening" ? stopListening() : startListening())}
         >
           {busy === "listening" ? `■ ${Math.floor(listenedS)} s` : <SensorIcon sensor="microphone" size={17} />}
-        </button>
+        </button>}
         <button type="submit" className="primary" disabled={busy !== null}>
           {busy === "thinking" ? "Thinking…" : busy === "transcribing" ? "Listening back…" : "Ask"}
         </button>

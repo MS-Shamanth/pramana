@@ -84,6 +84,28 @@ button.toggle.on { color: var(--text); background: rgba(109, 139, 255, 0.16); bo
 @keyframes pulse { 50% { opacity: 0.55; } }
 .conn { font-size: 12px; padding: 4px 10px; border-radius: 99px; color: var(--fail); background: rgba(248, 113, 113, 0.12); }
 .conn.on { color: var(--ok); background: rgba(52, 211, 153, 0.12); }
+.replay-bar .replay-row { display: flex; align-items: center; gap: 12px; }
+.replay-bar input[type="range"] { flex: 1; accent-color: var(--accent); }
+.replay-time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 92px; }
+.replay-bar .speeds { display: flex; gap: 4px; }
+.replay-bar .speeds button { padding: 5px 9px; }
+.replay-steps { display: flex; gap: 3px; margin: 12px 0 8px; }
+.replay-step {
+  padding: 3px 0; min-width: 18px; border-radius: 6px; font-size: 11px; color: var(--faint);
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-border);
+}
+.replay-step.on { color: var(--text); background: rgba(109, 139, 255, 0.22); border-color: rgba(109, 139, 255, 0.6); }
+.replay-text { margin: 6px 0 4px; font-size: 15px; line-height: 1.5; }
+.replay-text b { color: var(--accent); }
+.not-used { margin: -2px 0 12px; padding: 8px 12px; border-radius: 10px; font-size: 13px; color: var(--fail); background: rgba(248, 113, 113, 0.08); border: 1px solid rgba(248, 113, 113, 0.3); }
+.failed-panel .bars, .failed-panel .kv, .failed-panel .top-sounds { opacity: 0.35; filter: grayscale(1); }
+.pose-view { width: 100%; height: 100%; display: block; }
+.pose-view .pose-box { fill: none; stroke: rgba(109, 139, 255, 0.7); stroke-width: 2; }
+.pose-view .pose-label { fill: #c8d2f5; font-size: 15px; font-weight: 600; }
+.pose-view .pose-bone { stroke: #34d399; stroke-width: 4; stroke-linecap: round; }
+.pose-view .pose-joint { fill: #e8edf8; }
+.pose-view .pose-head { fill: rgba(52, 211, 153, 0.12); stroke: #34d399; stroke-width: 3; }
+.pose-view .pose-note { fill: var(--faint); font-size: 14px; }
 .caption {
   position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 20;
   max-width: min(860px, 92vw); padding: 12px 20px; border-radius: 14px;

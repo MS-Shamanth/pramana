@@ -72,6 +72,8 @@ def create_dashboard_app(runtime: LiveRuntime) -> FastAPI:
     interval = runtime.settings.server.state_interval_s
     if (APP_DIR / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=APP_DIR / "assets"), name="assets")
+    if (APP_DIR / "replay").is_dir():  # replays for /?replay=<name> (pramana export-replay)
+        app.mount("/replay", StaticFiles(directory=APP_DIR / "replay"), name="replay")
 
     @app.get("/", response_class=HTMLResponse)
     def dashboard() -> str:

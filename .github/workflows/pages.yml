@@ -1,0 +1,41 @@
+# Publishes the replay-only dashboard (dashboard/public/replay/demo.json) to GitHub Pages, so
+# Pramana can be tried in a browser without the laptop. Run it by hand from the Actions tab once
+# the repository is public and Settings > Pages > Source is set to "GitHub Actions".
+name: Deploy replay to GitHub Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - name: Build the replay dashboard
+        working-directory: dashboard
+        run: |
+          npm ci
+          npm run build:pages
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dashboard/dist/pages
+      - id: deployment
+        uses: actions/deploy-pages@v4
