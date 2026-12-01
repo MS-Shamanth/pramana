@@ -106,6 +106,7 @@ def test_warm_up_retries_before_giving_up(monkeypatch):
     monkeypatch.setattr(agent, "_chat", flaky)
     agent.warm_up(attempts=4, wait_s=0)
     assert len(calls) == 3 and agent.status["state"] == "ready"
+
     def down(messages, timeout_s):
         raise OSError("down")
 
