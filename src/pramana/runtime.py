@@ -200,6 +200,15 @@ class LiveRuntime:
             writer.add_output(record)
         if record.get("k") == "h":
             log.info("health %s -> %s %s", record["sensor"], record["status"], record["reasons"])
+        elif record.get("k") == "r":
+            log.info(
+                "revalidation %s: claimed %s (%s), observed %s -> %s",
+                record["state"],
+                record["claimed"],
+                record["claimed_status"],
+                record["observed"],
+                "confirmed" if record["confirmed"] else "contradicted",
+            )
 
     def _on_failure_change(self, event: str, episode: Episode) -> None:
         if self.writer:
@@ -320,6 +329,7 @@ class LiveRuntime:
                 "vision": vision,
                 "audio": audio,
                 "motion": latest.get("motion"),
+                "scene": self.pipeline.scene_snapshot(),
                 "failures": self.injector.active_kinds(),
                 "failure_kinds": FAILURE_KINDS,
                 "phone": (self.phone.info() | {"url": self.phone_url}) if self.phone else None,

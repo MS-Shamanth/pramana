@@ -42,7 +42,7 @@ class StreamReport:
 
 
 def _split(records: list[dict]) -> dict[str, list[dict]]:
-    groups: dict[str, list[dict]] = {"v": [], "a": [], "m": [], "h": []}
+    groups: dict[str, list[dict]] = {"v": [], "a": [], "m": [], "h": [], "s": [], "r": []}
     for r in records:
         groups.setdefault(r.get("k"), []).append(r)
     return groups
@@ -125,6 +125,20 @@ def _compare_health(a_list: list[dict], b_list: list[dict]) -> StreamReport:
     return report
 
 
+def _check_scene(report: StreamReport, k, a: dict, b: dict) -> None:
+    for key, fa in a["facts"].items():
+        fb = b["facts"].get(key)
+        if fb is None:
+            report.note(k, f"{key} missing")
+            continue
+        if fa["v"] != fb["v"] or fa["st"] != fb["st"]:
+            report.note(k, f"{key} {fa['v']}/{fa['st']} vs {fb['v']}/{fb['st']}")
+        d = _diff(fa["p"], fb["p"])
+        report.max_diff = max(report.max_diff, d)
+        if d > PROB_TOL:
+            report.note(k, f"{key} probability difference {d:.4f}")
+
+
 def compare_records(a: list[dict], b: list[dict]) -> list[StreamReport]:
     ga, gb = _split(a), _split(b)
     return [
@@ -132,6 +146,7 @@ def compare_records(a: list[dict], b: list[dict]) -> list[StreamReport]:
         _compare_keyed("audio", ga["a"], gb["a"], "end", _check_audio),
         _compare_keyed("motion", ga["m"], gb["m"], "t", _check_motion),
         _compare_health(ga["h"], gb["h"]),
+        _compare_keyed("scene", ga.get("s", []), gb.get("s", []), "t", _check_scene),
     ]
 
 

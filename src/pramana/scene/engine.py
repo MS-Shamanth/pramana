@@ -1,0 +1,344 @@
+"""The scene engine: fuses whichever sensors are available into facts with honest status.
+
+For every state, a hidden-Markov filter carries a belief over the state's values:
+
+1. **Predict.** The belief drifts toward the long-run prior at a rate set by how long the state
+   usually lasts (its dwell times), so old evidence fades at the speed the world changes.
+2. **Update.** Each available sensor adds its log-likelihoods, weighted by its health
+   (OK 1, DEGRADED 0.5, FAILED 0) and by trust that is rebuilt gradually after a recovery.
+3. **Judge.** An evidence-based interval around the top probability widens as evidence ages.
+   The fact is *observed* if healthy direct sensors support it now, *inferred* if only other
+   sensors do, *remembered* if no sensor does but the memory is still decisive, and *unknown*
+   when the interval no longer separates the values.
+
+When a sensor that observes a state directly comes back, the engine compares what it inferred
+during the outage with what is observed again (revalidation).
+"""
+
+from __future__ import annotations
+
+import math
+from collections import deque
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from ..types import Status
+from .evidence import DEFAULT_MODELS, EvidenceModel, Observations
+from .states import CONFIRMATION, STATES, StateSpec, hedge_word
+
+HEALTH_WEIGHT = {Status.OK: 1.0, Status.DEGRADED: 0.5, Status.FAILED: 0.0}
+Z = 1.64  # two-sided 90% interval
+KAPPA_0 = 2.0  # evidence concentration with no evidence at all
+TRUST_START = 0.3  # trust in a sensor right after it recovers
+TRUST_RAMP_S = 3.0  # time for trust to return to 1
+REVALIDATE_WITHIN_S = 5.0  # a recovered sensor must confirm or contradict within this time
+
+
+@dataclass
+class Contribution:
+    sensor: str
+    loglik: np.ndarray
+    text: str
+    weight: float
+
+    @property
+    def strength(self) -> float:
+        return self.weight * float(self.loglik.max() - self.loglik.min())
+
+
+@dataclass
+class Fact:
+    key: str
+    title: str
+    value: str
+    probability: float
+    probabilities: dict[str, float]
+    interval: tuple[float, float]
+    status: str
+    statement: str
+    evidence: list[dict]
+    unavailable: list[str]
+    since: float
+    last_observed: float | None
+
+    def to_dict(self) -> dict:
+        return {
+            "key": self.key,
+            "title": self.title,
+            "value": self.value,
+            "probability": round(self.probability, 4),
+            "probabilities": {k: round(v, 4) for k, v in self.probabilities.items()},
+            "interval": [round(self.interval[0], 4), round(self.interval[1], 4)],
+            "status": self.status,
+            "statement": self.statement,
+            "evidence": self.evidence,
+            "unavailable": self.unavailable,
+            "since": self.since,
+            "last_observed": self.last_observed,
+        }
+
+    def compact(self) -> dict:
+        return {
+            "v": self.value,
+            "p": round(self.probability, 4),
+            "lo": round(self.interval[0], 4),
+            "hi": round(self.interval[1], 4),
+            "st": self.status,
+            "src": [e["sensor"] for e in self.evidence],
+        }
+
+
+def transition_matrix(spec: StateSpec, dt: float) -> np.ndarray:
+    """Per-step transition probabilities from mean dwell times.
+
+    A state leaves value i with probability 1 - exp(-dt / dwell_i) per step; where it goes is
+    split in proportion to ``spec.prior``.
+    """
+    k = len(spec.values)
+    weights = np.array(spec.prior, dtype=float)
+    matrix = np.zeros((k, k))
+    for i in range(k):
+        leave = 1.0 - math.exp(-dt / spec.dwell_s[i])
+        others = weights.copy()
+        others[i] = 0.0
+        matrix[i] = leave * others / others.sum()
+        matrix[i, i] = 1.0 - leave
+    return matrix
+
+
+def stationary(matrix: np.ndarray) -> np.ndarray:
+    """Long-run share of time at each value: where the belief settles without evidence."""
+    values, vectors = np.linalg.eig(matrix.T)
+    pi = np.real(vectors[:, int(np.argmin(np.abs(values - 1.0)))])
+    return pi / pi.sum()
+
+
+@dataclass
+class _Tracker:
+    spec: StateSpec
+    dt: float
+    belief: np.ndarray = field(init=False)
+    kappa: float = field(init=False, default=KAPPA_0)
+    status: str = field(init=False, default="unknown")
+    since: float = field(init=False, default=0.0)
+    last_evidence: float | None = field(init=False, default=None)
+    last_observed: float | None = field(init=False, default=None)
+    outage: dict | None = field(init=False, default=None)  # what was believed while not observed
+
+    def __post_init__(self) -> None:
+        self.transition = transition_matrix(self.spec, self.dt)
+        self.belief = stationary(self.transition)
+
+    def step(self, t: float, contributions: list[Contribution], ok_sensors: set[str]) -> tuple:
+        spec = self.spec
+        # 1. Predict: drift toward the prior at the speed the state usually changes.
+        self.belief = self.belief @ self.transition
+        self.kappa = KAPPA_0 + (self.kappa - KAPPA_0) * math.exp(-self.dt / spec.memory_s)
+        # 2. Update with the weighted evidence of every available sensor.
+        used = [c for c in contributions if c.weight > 0]
+        if used:
+            total = sum(c.weight * c.loglik for c in used)
+            log_belief = np.log(np.maximum(self.belief, 1e-12)) + total
+            log_belief -= log_belief.max()
+            self.belief = np.exp(log_belief) / np.exp(log_belief).sum()
+            self.kappa += 2.0 * sum(min(c.strength, 3.0) for c in used)
+            self.last_evidence = t
+        # 3. Judge.
+        top = int(np.argmax(self.belief))
+        p = float(self.belief[top])
+        half = Z * math.sqrt(max(p * (1.0 - p), 1e-6) / (self.kappa + 1.0))
+        interval = (max(0.0, p - half), min(1.0, p + half))
+        contributing = {c.sensor for c in used}
+        observed = any(d <= (contributing & ok_sensors) for d in spec.direct)
+        if interval[0] < 0.5:
+            status = "unknown"
+        elif observed:
+            status = "observed"
+        elif used:
+            status = "inferred"
+        else:
+            status = "remembered"
+        if status != self.status:
+            self.status, self.since = status, t
+        if observed:
+            self.last_observed = t
+        return top, p, interval, status, used
+
+
+class SceneEngine:
+    """Updates every state on a fixed time grid from perception records and sensor health."""
+
+    def __init__(
+        self,
+        models: dict[str, dict[str, EvidenceModel]] | None = None,
+        dt: float = 0.5,
+        delay: float = 0.3,
+    ) -> None:
+        self.models = models or DEFAULT_MODELS
+        self.dt = dt
+        self.delay = delay  # wait this long after a grid time so that all its records have arrived
+        self.reset()
+
+    def reset(self) -> None:
+        self.obs = Observations()
+        self.trackers = {spec.key: _Tracker(spec, self.dt) for spec in STATES}
+        self.next_t = self.dt
+        self.facts: dict[str, Fact] = {}
+        self.revalidations: deque[dict] = deque(maxlen=20)
+        self._health: dict[str, Status] = {}
+        self._recovered_at: dict[str, float] = {}
+
+    def add(self, record: dict) -> None:
+        self.obs.add(record)
+
+    def _trust(self, sensor: str, t: float) -> float:
+        since = self._recovered_at.get(sensor)
+        if since is None:
+            return 1.0
+        ramp = (t - since) / TRUST_RAMP_S
+        return 1.0 if ramp >= 1.0 else TRUST_START + (1.0 - TRUST_START) * max(ramp, 0.0)
+
+    def _track_health(self, health: dict[str, Status], t: float) -> None:
+        for sensor, status in health.items():
+            before = self._health.get(sensor)
+            if before == Status.FAILED and status != Status.FAILED:
+                self._recovered_at[sensor] = t
+            self._health[sensor] = status
+
+    def maybe_update(self, t: float, health: dict[str, Status]) -> list[dict]:
+        """Run every grid step that is due at time ``t``; return the records produced."""
+        records = []
+        while self.next_t <= t - self.delay:
+            records.extend(self.update(self.next_t, health))
+            self.next_t += self.dt
+        return records
+
+    def update(self, t: float, health: dict[str, Status]) -> list[dict]:
+        self._track_health(health, t)
+        obs = self.obs.at(t)
+        ok = {s for s, st in health.items() if st == Status.OK}
+        records: list[dict] = []
+        for spec in STATES:
+            contributions = []
+            for sensor, model in self.models.get(spec.key, {}).items():
+                weight = HEALTH_WEIGHT.get(health.get(sensor, Status.FAILED), 0.0)
+                weight *= self._trust(sensor, t)
+                if weight <= 0:
+                    continue
+                result = model(obs)
+                if result is not None:
+                    loglik, text = result
+                    contributions.append(Contribution(sensor, np.asarray(loglik), text, weight))
+            tracker = self.trackers[spec.key]
+            previous_status = tracker.status
+            top, p, interval, status, used = tracker.step(t, contributions, ok)
+            fact = self._fact(spec, tracker, top, p, interval, status, used, health, t)
+            revalidation = self._revalidate(spec, tracker, previous_status, fact, used, ok, t)
+            if revalidation:
+                self.revalidations.append(revalidation)
+                records.append({"k": "r", **revalidation})
+            self.facts[spec.key] = fact
+        facts = {k: f.compact() for k, f in self.facts.items()}
+        records.insert(0, {"k": "s", "t": t, "facts": facts})
+        return records
+
+    def _fact(self, spec, tracker, top, p, interval, status, used, health, t) -> Fact:
+        direct_sensors = sorted({s for d in spec.direct for s in d})
+        used_sensors = {c.sensor for c in used}
+        missing_direct = [
+            s for s in direct_sensors if health.get(s) != Status.OK or s not in used_sensors
+        ]
+        unavailable = [s for s in spec.sensors if s not in used_sensors]
+        evidence = [
+            {"sensor": c.sensor, "text": c.text, "weight": round(c.weight, 2),
+             "strength": round(c.strength, 2)}
+            for c in sorted(used, key=lambda c: -c.strength)
+        ]  # fmt: skip
+        statement = self._statement(spec, status, top, p, used, missing_direct, tracker, t)
+        return Fact(
+            key=spec.key,
+            title=spec.title,
+            value=spec.values[top],
+            probability=p,
+            probabilities={v: float(tracker.belief[i]) for i, v in enumerate(spec.values)},
+            interval=interval,
+            status=status,
+            statement=statement,
+            evidence=evidence,
+            unavailable=unavailable,
+            since=tracker.since,
+            last_observed=tracker.last_observed,
+        )
+
+    @staticmethod
+    def _statement(spec, status, top, p, used, missing_direct, tracker, t) -> str:
+        missing = " ".join(
+            f"{CONFIRMATION[s].capitalize()} confirmation unavailable." for s in missing_direct
+        )
+        if status == "observed":
+            return spec.certain[top]
+        if status == "unknown":
+            return f"{spec.unknown} {missing}".strip()
+        hedge = hedge_word(p)
+        strongest = max(used, key=lambda c: c.strength) if used else None
+        options = spec.hedged[top]
+        template = options.get(strongest.sensor, options["*"]) if strongest else options["*"]
+        sentence = template.format(hedge=hedge, Hedge=hedge.capitalize())
+        if status == "inferred":
+            return f"{strongest.text} {sentence} {missing}".strip()
+        age = t - tracker.last_evidence if tracker.last_evidence is not None else 0.0
+        return f"{sentence} Based on evidence from {age:.0f} s ago. {missing}".strip()
+
+    @staticmethod
+    def _revalidate(spec, tracker, previous_status, fact, used, ok, t) -> dict | None:
+        """Compare what was inferred during an outage with what returning sensors observe.
+
+        The comparison uses only the returning direct sensors' own evidence (a majority over the
+        first three steps, or whatever arrived within 5 s), not the fused belief, which still
+        contains the inference being checked.
+        """
+        outage = tracker.outage
+        sensors_down = not any(d <= ok for d in spec.direct)
+        if previous_status == "observed" and sensors_down and outage is None:
+            tracker.outage = outage = {"started": t, "value": None, "status": None, "votes": []}
+        if outage is None:
+            return None
+        if outage.get("back") is None and fact.status in ("inferred", "remembered"):
+            outage.update(value=fact.value, status=fact.status)
+        direct = [d for d in spec.direct if d <= ({c.sensor for c in used} & ok)]
+        if direct:
+            outage.setdefault("back", t)
+            own = sum(c.loglik for c in used if any(c.sensor in d for d in direct))
+            outage["votes"].append(spec.values[int(np.argmax(own))])
+        back = outage.get("back")
+        if back is None:
+            if t - outage["started"] > 600:
+                tracker.outage = None  # very long outages are not revalidated
+            return None
+        if len(outage["votes"]) < 3 and t - back < REVALIDATE_WITHIN_S:
+            return None
+        tracker.outage = None
+        if outage["value"] is None or not outage["votes"]:
+            return None  # nothing was claimed during the outage
+        votes = outage["votes"]
+        observed = max(set(votes), key=votes.count)
+        return {
+            "t": t,
+            "state": spec.key,
+            "title": spec.title,
+            "claimed": outage["value"],
+            "claimed_status": outage["status"],
+            "observed": observed,
+            "confirmed": outage["value"] == observed,
+            "outage_s": round(back - outage["started"], 2),
+        }
+
+    def snapshot(self) -> dict:
+        return {
+            "facts": [self.facts[s.key].to_dict() for s in STATES if s.key in self.facts],
+            "revalidations": list(self.revalidations)[-6:],
+        }
+
+
+__all__ = ["REVALIDATE_WITHIN_S", "SceneEngine", "transition_matrix"]

@@ -20,6 +20,7 @@ from .health import CameraHealthMonitor, MicHealthMonitor, PhoneHealthMonitor
 from .perception.audio import AudioPerception
 from .perception.motion import MotionPerception
 from .perception.vision import VisionPerception
+from .scene import SceneEngine
 from .types import AudioChunk, Health, MotionSample
 
 SENSORS = ("camera", "microphone", "phone")
@@ -42,6 +43,8 @@ class Pipeline:
         self.sink = sink
         # One lock per stream: the stream's worker and the timeout ticks never run at once.
         self.locks = {s: threading.RLock() for s in SENSORS}
+        self._scene_lock = threading.Lock()
+        self.scene = SceneEngine()
         self._delayed: list[tuple[float, int, MotionSample]] = []
         self._order = itertools.count()
         self.reset(restart_failures=False)  # keep a replay's failure schedule
@@ -66,9 +69,16 @@ class Pipeline:
                 self.injector.reset()
             self._delayed.clear()
             self.latest: dict[str, dict | None] = {"vision": None, "audio": None, "motion": None}
+            with self._scene_lock:
+                self.scene.reset()
 
     def _emit(self, record: dict | None) -> None:
-        if record is not None and self.sink is not None:
+        if record is None:
+            return
+        if record.get("k") in ("v", "a", "m"):
+            with self._scene_lock:
+                self.scene.add(record)
+        if self.sink is not None:
             self.sink(record)
 
     def _emit_health(self, health: Health | None) -> None:
@@ -131,6 +141,16 @@ class Pipeline:
             while self._delayed and self._delayed[0][0] <= t:
                 self._deliver_motion(heapq.heappop(self._delayed)[2])
             self._emit_health(self.phone_health.tick(t))
+        statuses = {sensor: h.status for sensor, h in self.health().items()}
+        with self._scene_lock:
+            records = self.scene.maybe_update(t, statuses)
+        for record in records:
+            if self.sink is not None:
+                self.sink(record)
+
+    def scene_snapshot(self) -> dict:
+        with self._scene_lock:
+            return self.scene.snapshot()
 
     def health(self) -> dict[str, Health]:
         result = {}

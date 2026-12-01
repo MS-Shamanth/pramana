@@ -103,11 +103,12 @@ def cmd_replay(args: argparse.Namespace) -> int:
     with open(out, "w", encoding="utf-8") as f:
         for r in records:
             f.write(json.dumps(r, separators=(",", ":")) + "\n")
-    counts = {k: sum(1 for r in records if r.get("k") == k) for k in ("v", "a", "m", "h")}
+    counts = {k: sum(1 for r in records if r.get("k") == k) for k in ("v", "a", "m", "h", "s", "r")}
     print(
         f"Replayed {session.name} in {elapsed:.1f} s: {counts['v']} frames, "
         f"{counts['a']} sound windows, {counts['m']} motion windows, "
-        f"{counts['h']} health changes -> {out}"
+        f"{counts['h']} health changes, {counts['s']} scene updates, "
+        f"{counts['r']} revalidations -> {out}"
     )
     return 0
 
