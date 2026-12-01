@@ -99,7 +99,13 @@ export interface Snapshot {
   vision: Vision | null;
   audio: Audio | null;
   motion: Motion | null;
-  scene: { facts: Fact[]; revalidations: Revalidation[]; models?: string };
+  scene: {
+    facts: Fact[];
+    revalidations: Revalidation[];
+    models?: string;
+    // how much each sensor's evidence counts now: health weight x trust after a recovery
+    reliability?: Partial<Record<Sensor, { weight: number; health: number; trust: number }>>;
+  };
   failures: Record<Sensor, string | null>;
   failure_kinds: Record<Sensor, string[]>;
   phone: PhoneInfo | null;
@@ -107,6 +113,7 @@ export interface Snapshot {
   frames_dropped: number;
   assistant?: Assistant;
   voice?: VoiceInfo | null;
+  step?: { protocol: string; id: string; text: string; t: number; seconds: number; number: number; of: number } | null;
 }
 
 /** Spoken questions: Whisper on this laptop, fed by Pramana's own microphone stream. */

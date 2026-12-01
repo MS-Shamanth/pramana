@@ -215,6 +215,7 @@ class SceneEngine:
         self.revalidations: deque[dict] = deque(maxlen=20)
         self._health: dict[str, Status] = {}
         self._recovered_at: dict[str, float] = {}
+        self._last_t = 0.0
 
     def add(self, record: dict) -> None:
         self.obs.add(record)
@@ -242,6 +243,7 @@ class SceneEngine:
         return records
 
     def update(self, t: float, health: dict[str, Status]) -> list[dict]:
+        self._last_t = t
         self._track_health(health, t)
         obs = self.obs.at(t)
         ok = {s for s, st in health.items() if st == Status.OK}
@@ -376,10 +378,22 @@ class SceneEngine:
             "outage_s": round(back - outage["started"], 2),
         }
 
+    def reliability(self, t: float | None = None) -> dict[str, dict]:
+        """How much each sensor's evidence counts now: its health weight times the trust that
+        is rebuilt after a recovery (R2)."""
+        t = self._last_t if t is None else t
+        out = {}
+        for sensor, status in self._health.items():
+            health, trust = HEALTH_WEIGHT.get(status, 0.0), self._trust(sensor, t)
+            out[sensor] = {"weight": round(health * trust, 3), "health": health,
+                           "trust": round(trust, 3)}  # fmt: skip
+        return out
+
     def snapshot(self) -> dict:
         return {
             "facts": [self.facts[s.key].to_dict() for s in STATES if s.key in self.facts],
             "revalidations": list(self.revalidations)[-6:],
+            "reliability": self.reliability(),
         }
 
 

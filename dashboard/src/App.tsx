@@ -120,6 +120,23 @@ function Caption() {
   );
 }
 
+/** The guided-recording step running now (live), so the dashboard shows what is being done. */
+function StepBanner({ snapshot }: { snapshot: Snapshot }) {
+  const step = snapshot.step;
+  if (!step) return null;
+  const left = Math.max(0, Math.ceil(step.t + step.seconds - snapshot.t));
+  return (
+    <section className="panel replay-bar step-banner" aria-live="polite">
+      <p className="replay-text">
+        <b>
+          Step {step.number} of {step.of}:
+        </b>{" "}
+        {step.text} <span className="step-left">{left} s</span>
+      </p>
+    </section>
+  );
+}
+
 /** The dashboard body, the same for a live run and a replay. */
 function Dashboard({
   snapshot,
@@ -187,7 +204,7 @@ function LiveApp() {
     <div className="app">
       <TopBar snapshot={snapshot} connected={connected} speak={speak} setSpeak={setSpeak} />
       {snapshot ? (
-        <Dashboard snapshot={snapshot} history={history} speak={speak} replay={false} />
+        <Dashboard snapshot={snapshot} history={history} speak={speak} replay={false} above={<StepBanner snapshot={snapshot} />} />
       ) : (
         <div className="splash">{connected ? "Waiting for data…" : "Connecting to Pramana…"}</div>
       )}

@@ -107,6 +107,7 @@ def build_frames(records, events, health_at, failures_at, end, stats_at=None, mo
             "failures": failures_at(t),
             "facts": snap["facts"],
             "revalidations": snap["revalidations"],
+            "reliability": snap["reliability"],
             "vision": _vision(fresh["v"]) if health["camera"][0] != Status.FAILED else None,
             "audio": ({"groups": fresh["a"]["groups"], "top": fresh["a"].get("top", [])[:5]}
                       if fresh["a"] else None),

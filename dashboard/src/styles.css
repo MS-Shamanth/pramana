@@ -96,6 +96,8 @@ button.toggle.on { color: var(--text); background: rgba(109, 139, 255, 0.16); bo
 }
 .replay-step.on { color: var(--text); background: rgba(109, 139, 255, 0.22); border-color: rgba(109, 139, 255, 0.6); }
 .replay-text { margin: 6px 0 4px; font-size: 15px; line-height: 1.5; }
+.step-banner .replay-text { margin: 0; }
+.step-left { margin-left: 8px; padding: 2px 8px; border-radius: 8px; font-size: 12px; color: var(--muted); background: rgba(255, 255, 255, 0.05); font-variant-numeric: tabular-nums; }
 .replay-text b { color: var(--accent); }
 .sub-head { margin: 18px 0 8px; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .reliability-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
@@ -219,6 +221,12 @@ button.toggle.on { color: var(--text); background: rgba(109, 139, 255, 0.16); bo
 .health-pill.DEGRADED { color: var(--deg); background: rgba(251, 191, 36, 0.13); }
 .health-pill.FAILED { color: var(--fail); background: rgba(248, 113, 113, 0.15); }
 .sensor-reason { color: var(--muted); margin: 5px 0 7px; font-size: 12.5px; }
+.reliability-meter { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 11px; color: var(--faint); }
+.reliability-meter i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.reliability-meter b { display: block; height: 100%; background: var(--ok); transition: width 0.4s ease; }
+.reliability-meter b.DEGRADED { background: var(--deg); }
+.reliability-meter em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 32px; text-align: right; }
+.reliability-meter small { color: var(--deg); }
 .sensor-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
 .sensor-stats div { background: rgba(255, 255, 255, 0.03); border-radius: 8px; padding: 5px 7px; }
 .sensor-stats span { display: block; color: var(--faint); font-size: 10.5px; }

@@ -74,6 +74,7 @@ class LiveRuntime:
         self._preview: bytes | None = None
         self._preview_lock = threading.Lock()
         self.phone_url: str | None = None
+        self.current_step: dict | None = None  # the guided-recording step running now
 
         self.camera = CameraSource(settings.camera, self._enqueue_frame) if camera else None
         self.microphone = (
@@ -252,6 +253,7 @@ class LiveRuntime:
         try:
             if self.writer is not None:
                 raise RuntimeError("already recording")
+            self.current_step = None
             self.t0 = now()
             self._frame_index = 0
             self._audio_origin = None
@@ -340,6 +342,7 @@ class LiveRuntime:
                 "frames_dropped": self.frames_dropped,
                 "assistant": dict(agent.status),
                 "voice": self.voice.info() if self.voice else None,
+                "step": self.current_step if writer else None,  # guided recording, if any
             }
         )
 

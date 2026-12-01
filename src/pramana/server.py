@@ -186,9 +186,11 @@ def create_dashboard_app(runtime: LiveRuntime) -> FastAPI:
         """Mark the start of a guided step (with its ground-truth labels) in the recording."""
         if request.protocol not in PROTOCOLS:
             raise HTTPException(400, "unknown protocol")
-        steps = {s["id"]: s for s in PROTOCOLS[request.protocol]["steps"]}
+        all_steps = PROTOCOLS[request.protocol]["steps"]
+        steps = {s["id"]: s for s in all_steps}
         if request.step in ("end", "abort"):
             t = runtime.annotate("protocol_" + request.step, protocol=request.protocol)
+            runtime.current_step = None
         elif request.step in steps:
             s = steps[request.step]
             t = runtime.annotate(
@@ -199,6 +201,12 @@ def create_dashboard_app(runtime: LiveRuntime) -> FastAPI:
                 seconds=s["seconds"],
                 labels=s["labels"],
             )
+            if t is not None:  # shown on the dashboard while the script runs
+                runtime.current_step = {
+                    "protocol": request.protocol, "id": s["id"], "text": s["text"], "t": t,
+                    "seconds": s["seconds"], "number": all_steps.index(s) + 1,
+                    "of": len(all_steps),
+                }  # fmt: skip
         else:
             raise HTTPException(400, "unknown step")
         if t is None:

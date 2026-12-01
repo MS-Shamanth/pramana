@@ -32,6 +32,13 @@ def test_synthetic_demo_replay_follows_the_script():
     mic_off = frame_at(replay, 105.0)
     assert fact(mic_off, "speaking")["status"] == "unknown"  # speech is audio-only
 
+    # R2: a failed sensor's evidence counts for nothing; a recovered one regains trust gradually
+    assert camera_off["reliability"]["camera"]["weight"] == 0
+    assert frame_at(replay, 10.0)["reliability"]["camera"]["weight"] == 1
+    times = (66.0, 66.5, 67.0, 68.5)  # the camera returns 0.6 s after its failure ends at 65 s
+    trust = [frame_at(replay, t)["reliability"]["camera"]["trust"] for t in times]
+    assert trust == [0.5, 0.625, 0.75, 1.0]
+
     text = json.dumps(replay)
     assert "jpeg" not in text and "samples" not in text  # no images or audio in a replay
 

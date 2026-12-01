@@ -14,6 +14,7 @@ const KEY_STATS: Record<Sensor, [string, string, number][]> = {
 function SensorCard({ sensor, snapshot, readOnly }: { sensor: Sensor; snapshot: Snapshot; readOnly: boolean }) {
   const health = snapshot.health[sensor];
   const active = snapshot.failures[sensor];
+  const reliability = snapshot.scene?.reliability?.[sensor];
   const [error, setError] = useState<string | null>(null);
   const toggle = async (kind: string) => {
     setError(null);
@@ -31,6 +32,19 @@ function SensorCard({ sensor, snapshot, readOnly }: { sensor: Sensor; snapshot: 
         <span className={`health-pill ${health.status}`}>{HEALTH_LABEL[health.status]}</span>
       </div>
       <div className="sensor-reason">{health.reasons.length ? reasonText(health.reasons) : snapshot.enabled[sensor] ? "working normally" : "turned off"}</div>
+      {reliability && (
+        <div
+          className="reliability-meter"
+          title={`Evidence weight ${Math.round(reliability.weight * 100)}%: health ${Math.round(reliability.health * 100)}% × trust ${Math.round(reliability.trust * 100)}% (trust rebuilds over 2 s after a recovery)`}
+        >
+          <span>counts as evidence</span>
+          <i>
+            <b className={health.status} style={{ width: `${reliability.weight * 100}%` }} />
+          </i>
+          <em>{Math.round(reliability.weight * 100)}%</em>
+          {reliability.trust < 0.999 && <small>rebuilding trust</small>}
+        </div>
+      )}
       <div className="sensor-stats">
         {KEY_STATS[sensor].map(([key, label, digits]) => (
           <div key={key}>
