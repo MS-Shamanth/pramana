@@ -99,9 +99,10 @@ def desk_camera(obs: Observations) -> Evidence | None:
     v = obs.vision
     if v is None:
         return None
-    if v.present >= 0.5:
-        return _binary(3.5), "Person seen at the desk."
-    return _binary(-3.5), "Nobody seen at the desk."
+    llr = 7.0 * (v.present - 0.5)  # graded by the share of frames with a person at the desk
+    return _binary(
+        llr
+    ), "Person seen at the desk." if v.present >= 0.5 else "Nobody seen at the desk."
 
 
 def desk_microphone(obs: Observations) -> Evidence | None:
@@ -129,11 +130,13 @@ def typing_camera(obs: Observations) -> Evidence | None:
         return None
     if v.present < 0.5:
         return _binary(-3.0), "Nobody at the keyboard."
-    if v.hands_low >= 0.5 and v.facing >= 0.5:
-        return _binary(0.8), "Hands at keyboard height, facing the screen."
     if v.hand_near_face >= 0.5:
         return _binary(-2.0), "Hand raised to the face."
-    return _binary(-0.8), "Hands not at keyboard height."
+    # Graded by how often the hands were at keyboard height: posture alone is weak evidence.
+    llr = 1.6 * (v.hands_low - 0.5) + (0.2 if v.facing >= 0.5 else -0.4)
+    if v.hands_low >= 0.5:
+        return _binary(llr), "Hands at keyboard height, facing the screen."
+    return _binary(llr), "Hands not at keyboard height."
 
 
 def typing_microphone(obs: Observations) -> Evidence | None:

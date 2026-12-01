@@ -34,8 +34,12 @@ EVIDENCE_TIME_S = {"camera": 1.0, "microphone": 2.0, "phone": 2.0}
 BELIEF_FLOOR = 0.002  # no value is ever ruled out completely, so changes are picked up quickly
 Z = 1.64  # two-sided 90% interval
 KAPPA_0 = 2.0  # evidence concentration with no evidence at all
-TRUST_START = 0.3  # trust in a sensor right after it recovers
-TRUST_RAMP_S = 3.0  # time for trust to return to 1
+TRUST_START = 0.5  # trust in a sensor right after it recovers
+TRUST_RAMP_S = 2.0  # time for trust to return to 1
+MIN_EVIDENCE = 0.1  # weaker indirect evidence than this cannot make a fact "inferred"
+INFERRED_HOLD_S = 2.0  # stays inferred this long after supporting evidence (no flickering)
+DECIDE_AT = 0.5  # a fact becomes unknown when its interval reaches below this...
+UNDECIDE_AT = 0.55  # ...and needs to clear this to be decided again (no flickering)
 REVALIDATE_WITHIN_S = 5.0  # a recovered sensor must confirm or contradict within this time
 
 
@@ -127,6 +131,7 @@ class _Tracker:
     status: str = field(init=False, default="unknown")
     since: float = field(init=False, default=0.0)
     last_evidence: float | None = field(init=False, default=None)
+    last_indirect: float | None = field(init=False, default=None)
     last_observed: float | None = field(init=False, default=None)
     outage: dict | None = field(init=False, default=None)  # what was believed while not observed
 
@@ -149,27 +154,41 @@ class _Tracker:
             belief = np.maximum(belief, BELIEF_FLOOR)
             self.belief = belief / belief.sum()
             self.kappa += 2.0 * sum(min(c.strength, 3.0) for c in used)
-            self.last_evidence = t
+        contributing = {c.sensor for c in used}
+        observed = any(d <= (contributing & ok_sensors) for d in spec.direct)
         # 3. Judge.
         top = int(np.argmax(self.belief))
         p = float(self.belief[top])
         half = Z * math.sqrt(max(p * (1.0 - p), 1e-6) / (self.kappa + 1.0))
         interval = (max(0.0, p - half), min(1.0, p + half))
-        contributing = {c.sensor for c in used}
-        observed = any(d <= (contributing & ok_sensors) for d in spec.direct)
-        if interval[0] < 0.5:
+        # Evidence that says something, split into what supports the current value and what
+        # points the other way.
+        current = [c for c in used if c.strength >= MIN_EVIDENCE]
+        supporting = [c for c in current if int(np.argmax(c.loglik)) == top]
+        against = [c for c in current if int(np.argmax(c.loglik)) != top]
+        if observed or supporting:
+            self.last_evidence = t
+        if supporting and not observed:
+            self.last_indirect = t
+        threshold = UNDECIDE_AT if self.status == "unknown" else DECIDE_AT
+        recently_inferred = (
+            self.status == "inferred"
+            and self.last_indirect is not None
+            and t - self.last_indirect <= INFERRED_HOLD_S
+        )
+        if interval[0] < threshold:
             status = "unknown"
         elif observed:
             status = "observed"
-        elif used:
-            status = "inferred"
+        elif (supporting and not observed) or recently_inferred:
+            status = "inferred"  # current indirect evidence; held briefly so it does not flicker
         else:
             status = "remembered"
         if status != self.status:
             self.status, self.since = status, t
         if observed:
             self.last_observed = t
-        return top, p, interval, status, used
+        return top, p, interval, status, used, supporting, against
 
 
 class SceneEngine:
@@ -238,8 +257,10 @@ class SceneEngine:
                     contributions.append(Contribution(sensor, np.asarray(loglik), text, weight))
             tracker = self.trackers[spec.key]
             previous_status = tracker.status
-            top, p, interval, status, used = tracker.step(t, contributions, ok)
-            fact = self._fact(spec, tracker, top, p, interval, status, used, health, t)
+            top, p, interval, status, used, supporting, against = tracker.step(t, contributions, ok)
+            fact = self._fact(
+                spec, tracker, top, p, interval, status, used, supporting, against, health, t
+            )
             revalidation = self._revalidate(spec, tracker, previous_status, fact, used, ok, t)
             if revalidation:
                 self.revalidations.append(revalidation)
@@ -249,19 +270,25 @@ class SceneEngine:
         records.insert(0, {"k": "s", "t": t, "facts": facts})
         return records
 
-    def _fact(self, spec, tracker, top, p, interval, status, used, health, t) -> Fact:
-        direct_sensors = sorted({s for d in spec.direct for s in d})
+    def _fact(
+        self, spec, tracker, top, p, interval, status, used, supporting, against, health, t
+    ) -> Fact:
         used_sensors = {c.sensor for c in used}
-        missing_direct = [
-            s for s in direct_sensors if health.get(s) != Status.OK or s not in used_sensors
-        ]
+        available = {s for s in used_sensors if health.get(s) == Status.OK}
+        missing_direct = []
+        if not any(d <= available for d in spec.direct):
+            # Name what is missing only when no direct way of observing the state is available.
+            direct_sensors = sorted({s for d in spec.direct for s in d})
+            missing_direct = [s for s in direct_sensors if s not in available]
         unavailable = [s for s in spec.sensors if s not in used_sensors]
         evidence = [
             {"sensor": c.sensor, "text": c.text, "weight": round(c.weight, 2),
              "strength": round(c.strength, 2)}
             for c in sorted(used, key=lambda c: -c.strength)
         ]  # fmt: skip
-        statement = self._statement(spec, status, top, p, used, missing_direct, tracker, t)
+        statement = self._statement(
+            spec, status, top, p, supporting, against, missing_direct, tracker, t
+        )
         return Fact(
             key=spec.key,
             title=spec.title,
@@ -278,7 +305,7 @@ class SceneEngine:
         )
 
     @staticmethod
-    def _statement(spec, status, top, p, used, missing_direct, tracker, t) -> str:
+    def _statement(spec, status, top, p, supporting, against, missing_direct, tracker, t) -> str:
         missing = " ".join(
             f"{CONFIRMATION[s].capitalize()} confirmation unavailable." for s in missing_direct
         )
@@ -287,14 +314,18 @@ class SceneEngine:
         if status == "unknown":
             return f"{spec.unknown} {missing}".strip()
         hedge = hedge_word(p)
-        strongest = max(used, key=lambda c: c.strength) if used else None
+        strongest = max(supporting, key=lambda c: c.strength) if supporting else None
         options = spec.hedged[top]
         template = options.get(strongest.sensor, options["*"]) if strongest else options["*"]
         sentence = template.format(hedge=hedge, Hedge=hedge.capitalize())
-        if status == "inferred":
+        if status == "inferred" and strongest is not None:
             return f"{strongest.text} {sentence} {missing}".strip()
         age = t - tracker.last_evidence if tracker.last_evidence is not None else 0.0
-        return f"{sentence} Based on evidence from {age:.0f} s ago. {missing}".strip()
+        when = "Last evidence just now." if age < 1.0 else f"Last evidence {age:.0f} s ago."
+        if against:
+            other = max(against, key=lambda c: c.strength)
+            when += f" New evidence points the other way: {other.text[0].lower()}{other.text[1:]}"
+        return f"{sentence} {when} {missing}".strip()
 
     @staticmethod
     def _revalidate(spec, tracker, previous_status, fact, used, ok, t) -> dict | None:
