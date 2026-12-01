@@ -1,0 +1,194 @@
+"""Command line: ``pramana live | replay | check-replay | sessions``."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import os
+import secrets
+import sys
+import time
+import warnings
+from pathlib import Path
+
+from .config import Settings
+
+
+def _quiet_libraries() -> None:
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+    os.environ.setdefault("YOLO_VERBOSE", "False")
+    warnings.filterwarnings("ignore", message=".*mel filter has all zero values.*")
+
+
+def _settings(args: argparse.Namespace) -> Settings:
+    settings = Settings()
+    if getattr(args, "camera", None) is not None:
+        settings.camera.index = args.camera
+    if getattr(args, "backend", None):
+        settings.camera.backend = args.backend
+    return settings
+
+
+def _resolve_session(settings: Settings, name: str) -> Path:
+    path = Path(name)
+    if path.exists():
+        return path
+    candidate = settings.paths.sessions / name
+    if candidate.exists():
+        return candidate
+    raise SystemExit(f"session not found: {name}")
+
+
+def cmd_live(args: argparse.Namespace) -> int:
+    from .certs import ensure_certificate, lan_addresses
+    from .runtime import LiveRuntime
+    from .server import serve
+
+    settings = _settings(args)
+    print("Loading models…", flush=True)
+    runtime = LiveRuntime(
+        settings, camera=not args.no_camera, microphone=not args.no_mic, phone=not args.no_phone
+    )
+    token = secrets.token_urlsafe(12)
+    cert = None
+    if not args.no_phone:
+        ips = lan_addresses()
+        if ips:
+            cert_path, key_path = ensure_certificate(settings.paths.certs, ips)
+            cert = (str(cert_path), str(key_path))
+            runtime.phone_url = f"https://{ips[0]}:{settings.server.phone_port}/phone?k={token}"
+        else:
+            print("No local network address found: the phone page is off.")
+    runtime.start()
+    if args.record:
+        runtime.start_recording(args.record)
+
+    print()
+    print(f"  Dashboard:  http://127.0.0.1:{settings.server.dashboard_port}")
+    if runtime.phone_url:
+        print(f"  Phone page: {runtime.phone_url}")
+        print("              (scan the QR code on the dashboard with Chrome on the phone)")
+    print("  Press Ctrl+C to stop.\n", flush=True)
+    try:
+        asyncio.run(serve(runtime, token, cert))
+    except KeyboardInterrupt:
+        pass
+    finally:
+        saved = runtime.writer.dir if runtime.writer else None
+        runtime.stop()
+        if saved:
+            print(f"Recording saved: {saved}")
+    return 0
+
+
+def cmd_replay(args: argparse.Namespace) -> int:
+    from .replay import replay_session
+
+    settings = _settings(args)
+    session = _resolve_session(settings, args.session)
+    started = time.perf_counter()
+    records = replay_session(session, settings)
+    elapsed = time.perf_counter() - started
+    out = Path(args.out) if args.out else session / "replay_outputs.jsonl"
+    with open(out, "w", encoding="utf-8") as f:
+        for r in records:
+            f.write(json.dumps(r, separators=(",", ":")) + "\n")
+    counts = {k: sum(1 for r in records if r.get("k") == k) for k in ("v", "a", "m", "h")}
+    print(
+        f"Replayed {session.name} in {elapsed:.1f} s: {counts['v']} frames, "
+        f"{counts['a']} sound windows, {counts['m']} motion windows, "
+        f"{counts['h']} health changes -> {out}"
+    )
+    return 0
+
+
+def cmd_check_replay(args: argparse.Namespace) -> int:
+    """Replay a session twice and compare both runs with each other and with the live run."""
+    from .compare import compare_records, format_reports
+    from .perception.audio import AudioPerception
+    from .perception.vision import VisionPerception
+    from .recording import SessionReader
+    from .replay import replay_session
+
+    settings = _settings(args)
+    session = _resolve_session(settings, args.session)
+    reader = SessionReader(session)
+    live = reader.outputs()
+    vision = VisionPerception(settings.vision, settings.paths.models)
+    vision.warmup(settings.camera.height, settings.camera.width)
+    audio = AudioPerception(settings.audio)
+    audio.warmup()
+    first = replay_session(session, settings, vision=vision, audio=audio)
+    second = replay_session(session, settings, vision=vision, audio=audio)
+
+    print(f"Session {session.name}: {reader.duration:.1f} s, {reader.meta['counts']}")
+    replays = compare_records(first, second)
+    print(format_reports("Replay vs replay:", replays))
+    versus_live = compare_records(live, first)
+    print(format_reports("Live run vs replay:", versus_live))
+    ok = all(r.ok for r in replays + versus_live)
+    print(
+        "PASS: replay reproduces the live perception output."
+        if ok
+        else "FAIL: see differences above."
+    )
+    return 0 if ok else 1
+
+
+def cmd_sessions(args: argparse.Namespace) -> int:
+    from .recording import SessionReader, list_sessions
+
+    settings = _settings(args)
+    sessions = list_sessions(settings.paths.sessions)
+    if not sessions:
+        print("No recorded sessions yet.")
+    for path in sessions:
+        meta = SessionReader(path).meta
+        print(f"{path.name:<40} {float(meta.get('duration_s') or 0):7.1f} s  {meta.get('counts')}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    _quiet_libraries()
+    parser = argparse.ArgumentParser(
+        prog="pramana", description="Pramana: AI that knows how it knows."
+    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="show debug logging")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    live = sub.add_parser("live", help="run with live sensors, the dashboard and the phone page")
+    live.add_argument("--camera", type=int, help="camera index (default 0)")
+    live.add_argument("--backend", choices=["dshow", "msmf", "any"], help="camera backend")
+    live.add_argument("--no-camera", action="store_true")
+    live.add_argument("--no-mic", action="store_true")
+    live.add_argument("--no-phone", action="store_true")
+    live.add_argument("--record", metavar="NAME", help="start recording immediately")
+    live.set_defaults(func=cmd_live)
+
+    replay = sub.add_parser("replay", help="replay a recorded session through the pipeline")
+    replay.add_argument("session")
+    replay.add_argument("--out", help="output file (default: replay_outputs.jsonl in the session)")
+    replay.set_defaults(func=cmd_replay)
+
+    check = sub.add_parser("check-replay", help="check that replay reproduces the live run")
+    check.add_argument("session")
+    check.set_defaults(func=cmd_check_replay)
+
+    sessions = sub.add_parser("sessions", help="list recorded sessions")
+    sessions.set_defaults(func=cmd_sessions)
+
+    args = parser.parse_args(argv)
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
+        datefmt="%H:%M:%S",
+    )
+    for noisy in ("httpx", "urllib3", "ultralytics", "PIL", "asyncio"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

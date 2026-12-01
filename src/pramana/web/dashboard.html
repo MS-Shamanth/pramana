@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pramana · live sensors</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, "Segoe UI", Roboto, sans-serif; --bg:#0b1020; --card:#141b33;
+          --muted:#8fa3c7; --ok:#6ee7a0; --deg:#ffcf5c; --fail:#ff7b7b; --accent:#4f7cff; }
+  body { margin: 0; background: var(--bg); color: #e8ecf5; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 22px; border-bottom: 1px solid #1e2747; }
+  header h1 { font-size: 20px; margin: 0; } header .tag { color: var(--muted); }
+  header .spacer { flex: 1; }
+  main { display: grid; grid-template-columns: minmax(420px, 1.25fr) 1fr; gap: 18px; padding: 18px 22px; }
+  .card { background: var(--card); border-radius: 14px; padding: 14px 16px; }
+  .card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 10px; }
+  img.preview { width: 100%; border-radius: 10px; background: #000; aspect-ratio: 4 / 3; object-fit: contain; }
+  .sensors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .sensor .name { font-weight: 600; } .badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; }
+  .OK { background: #173d2a; color: var(--ok); } .DEGRADED { background: #3d3317; color: var(--deg); } .FAILED { background: #401b22; color: var(--fail); }
+  .reasons { min-height: 18px; color: #c9d3ea; font-size: 13px; margin: 6px 0; }
+  .stats { font-size: 12px; color: var(--muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  button { background: #222c4d; color: #e8ecf5; border: 1px solid #2f3b64; border-radius: 8px; padding: 5px 9px; font-size: 12px; cursor: pointer; }
+  button.on { background: var(--fail); color: #1a0d10; border-color: var(--fail); font-weight: 700; }
+  button.primary { background: var(--accent); border-color: var(--accent); font-size: 14px; padding: 7px 14px; }
+  button.stop { background: var(--fail); border-color: var(--fail); color: #1a0d10; font-size: 14px; padding: 7px 14px; }
+  .bars div { display: grid; grid-template-columns: 110px 1fr 48px; align-items: center; gap: 8px; font-size: 13px; margin: 3px 0; }
+  .bar { height: 8px; background: #222c4d; border-radius: 4px; overflow: hidden; } .bar span { display: block; height: 100%; background: var(--accent); }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 14px; } .kv dt { color: var(--muted); } .kv dd { margin: 0; }
+  .phone { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; }
+  .phone img { width: 150px; height: 150px; background: white; border-radius: 8px; padding: 6px; }
+  .url { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; color: #c9d3ea; }
+  input { background: #0b1020; color: #e8ecf5; border: 1px solid #2f3b64; border-radius: 8px; padding: 6px 8px; }
+  .muted { color: var(--muted); } .stack { display: grid; gap: 18px; align-content: start; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pramana</h1><span class="tag">AI that knows how it knows · Day 1 sensor console</span>
+  <span class="spacer"></span>
+  <span id="rec" class="muted">not recording</span>
+  <input id="recName" placeholder="session name" size="16">
+  <button id="recBtn" class="primary">Start recording</button>
+  <span id="conn" class="badge FAILED">offline</span>
+</header>
+<main>
+  <div class="stack">
+    <div class="card"><h2>What the camera sees</h2><img class="preview" src="/video.mjpg" alt="camera preview"></div>
+    <div class="card"><h2>Sensor health</h2><div class="sensors" id="sensors"></div></div>
+  </div>
+  <div class="stack">
+    <div class="card"><h2>Vision · YOLO26 pose</h2><dl class="kv" id="vision"></dl></div>
+    <div class="card"><h2>Sound · AST (AudioSet)</h2><div class="bars" id="sound"></div><div class="stats" id="top"></div></div>
+    <div class="card"><h2>Motion · phone in pocket</h2><dl class="kv" id="motion"></dl></div>
+    <div class="card"><h2>Connect the phone</h2>
+      <div class="phone"><img id="qr" alt="QR code for the phone page">
+        <div><div class="url" id="phoneUrl"></div><p class="muted">Scan with Chrome on the phone, accept the certificate warning once, then tap Start.</p><dl class="kv" id="phoneInfo"></dl></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d = 2) => v === null || v === undefined ? "–" : (typeof v === "number" ? v.toFixed(d) : String(v));
+const yesno = (v) => v === null || v === undefined ? "–" : (v ? "yes" : "no");
+const SENSOR_NAMES = { camera: "Camera", microphone: "Microphone", phone: "Phone motion" };
+const SOUND_GROUPS = ["speech", "typing", "clicking", "footsteps", "door", "knock", "phone_ring", "music", "noise", "silence"];
+let state = null;
+
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) alert((await r.json()).detail || r.statusText);
+  return r.ok ? r.json() : null;
+}
+
+const cards = {};
+function buildSensors(s) {
+  // Cards and buttons are created once and then only updated, so clicks are never lost.
+  for (const name of ["camera", "microphone", "phone"]) {
+    const card = document.createElement("div"); card.className = "sensor";
+    card.innerHTML = `<div class="name">${SENSOR_NAMES[name]}${s.enabled[name] ? "" : " <span class='muted'>(off)</span>"}</div>
+      <span class="badge"></span><div class="reasons"></div><div class="stats"></div><div class="buttons"></div>`;
+    const buttons = {};
+    for (const kind of s.failure_kinds[name]) {
+      const b = document.createElement("button"); b.textContent = kind;
+      b.onclick = () => post("/api/failure", { sensor: name, kind: state.failures[name] === kind ? null : kind });
+      card.querySelector(".buttons").appendChild(b); buttons[kind] = b;
+    }
+    $("sensors").appendChild(card);
+    cards[name] = { card, buttons };
+  }
+}
+
+function renderSensors(s) {
+  if (!cards.camera) buildSensors(s);
+  for (const name of ["camera", "microphone", "phone"]) {
+    const h = s.health[name], { card, buttons } = cards[name];
+    const badge = card.querySelector(".badge"); badge.textContent = h.status; badge.className = "badge " + h.status;
+    card.querySelector(".reasons").textContent = h.reasons.join(", ").replaceAll("_", " ");
+    card.querySelector(".stats").innerHTML = Object.entries(h.stats || {}).filter(([, v]) => v !== null)
+      .map(([k, v]) => `${k.replaceAll("_", " ")}: ${fmt(v)}`).join("<br>");
+    for (const [kind, b] of Object.entries(buttons)) b.className = s.failures[name] === kind ? "on" : "";
+  }
+}
+
+function kv(el, pairs) { el.innerHTML = pairs.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join(""); }
+
+function render(s) {
+  state = s;
+  renderSensors(s);
+  const v = s.vision;
+  kv($("vision"), v ? [["people tracked", v.n], ["person at desk", v.primary === null ? "no" : `yes (track ${v.primary})`],
+      ["face visible", yesno(v.face_visible)], ["facing camera", yesno(v.facing_camera)], ["hands low (desk height)", yesno(v.hands_low)],
+      ["hand near face", yesno(v.hand_near_face)], ["movement", fmt(v.motion)], ["inference", `${fmt(v.latency_ms, 1)} ms`]]
+    : [["status", "no frames yet"]]);
+  const a = s.audio;
+  $("sound").innerHTML = a ? SOUND_GROUPS.map((g) => `<div><span>${g.replace("_", " ")}</span><span class="bar"><span style="width:${Math.round(100 * (a.groups[g] || 0))}%"></span></span><span>${fmt(a.groups[g])}</span></div>`).join("") : "<span class='muted'>no audio windows yet</span>";
+  $("top").innerHTML = a ? "top classes: " + a.top.map(([l, p]) => `${l} ${fmt(p)}`).join(" · ") + ` · ${fmt(a.latency_ms, 1)} ms` : "";
+  const m = s.motion;
+  kv($("motion"), m ? [["movement", m.movement], ["linear accel RMS", `${fmt(m.lin_rms)} m/s²`], ["rotation RMS", `${fmt(m.rot_rms, 1)} °/s`],
+      ["step rhythm", m.step_hz ? `${fmt(m.step_hz)} Hz (${fmt(m.rhythm)})` : "–"], ["steps in window", m.steps], ["tilt", `${fmt(m.tilt_deg, 0)}°`],
+      ["carried", m.carried === null ? "deciding…" : yesno(m.carried)], ["rate", `${fmt(m.rate_hz, 0)} Hz`]]
+    : [["status", "no motion windows yet"]]);
+  const p = s.phone;
+  if (p) {
+    $("phoneUrl").textContent = p.url || "phone server off";
+    kv($("phoneInfo"), [["connected", yesno(p.connected)],
+        ["clock sync", p.round_trip_ms === null ? "waiting" : `±${fmt(p.round_trip_ms / 2, 0)} ms (round trip ${fmt(p.round_trip_ms, 0)} ms)`],
+        ["samples received", p.received], ["sequence gaps", p.sequence_gaps]]);
+  }
+  if (s.recording) {
+    $("rec").textContent = `● recording ${fmt(s.recording.elapsed_s, 0)} s · ${s.recording.counts.frames} frames`;
+    $("rec").style.color = "var(--fail)"; $("recBtn").textContent = "Stop recording"; $("recBtn").className = "stop";
+  } else {
+    $("rec").textContent = "not recording"; $("rec").style.color = ""; $("recBtn").textContent = "Start recording"; $("recBtn").className = "primary";
+  }
+}
+
+$("recBtn").onclick = async () => {
+  if (state && state.recording) { const r = await post("/api/recording", { action: "stop" }); if (r) alert("Saved: " + r.dir); }
+  else await post("/api/recording", { action: "start", name: $("recName").value || null });
+};
+
+$("qr").src = "/phone-qr.svg";
+
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws/state`);
+  ws.onopen = () => { $("conn").textContent = "live"; $("conn").className = "badge OK"; };
+  ws.onmessage = (e) => render(JSON.parse(e.data));
+  ws.onclose = () => { $("conn").textContent = "offline"; $("conn").className = "badge FAILED"; setTimeout(connect, 1000); };
+}
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Pramana motion sensor</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: #0b1020; color: #e8ecf5; }
+  main { padding: 24px 20px; max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: .5px; }
+  .tag { color: #8fa3c7; margin: 0 0 24px; }
+  button { width: 100%; padding: 18px; font-size: 20px; font-weight: 600; border: 0; border-radius: 14px;
+           background: #4f7cff; color: white; }
+  button:disabled { background: #2b3757; color: #8fa3c7; }
+  .status { margin: 20px 0; padding: 14px 16px; border-radius: 12px; background: #141b33; font-size: 17px; }
+  .ok { color: #6ee7a0; } .warn { color: #ffcf5c; } .bad { color: #ff7b7b; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; color: #c9d3ea; }
+  dt { color: #8fa3c7; }
+  .hint { color: #8fa3c7; font-size: 15px; line-height: 1.5; }
+  #pocket { position: fixed; inset: 0; background: #000; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center; padding: 24px;
+            user-select: none; touch-action: none; }
+  #pocket[hidden] { display: none; }
+  #pocket .big { font-size: 22px; color: #3d4a6b; }
+  #pocket .small { font-size: 15px; color: #2a3350; margin-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pramana</h1>
+  <p class="tag">Phone motion sensor</p>
+  <button id="start">Start</button>
+  <div id="status" class="status">Tap Start, then put the phone in your pocket.</div>
+  <dl>
+    <dt>Secure page</dt><dd id="secure"></dd>
+    <dt>Connection</dt><dd id="conn">not started</dd>
+    <dt>Motion rate</dt><dd id="rate">-</dd>
+    <dt>Samples sent</dt><dd id="sent">0</dd>
+    <dt>Screen lock</dt><dd id="wake">-</dd>
+  </dl>
+  <p class="hint">Keep this page open with the screen on. Pramana uses the phone's movement as
+  evidence about you, the person carrying it. Nothing else on the phone is read.</p>
+</main>
+<div id="pocket" hidden>
+  <div class="big">Pramana is sensing motion</div>
+  <div class="small" id="pocketInfo"></div>
+  <div class="small">Hold your finger on the screen for 2 seconds to exit pocket mode</div>
+</div>
+<script>
+"use strict";
+const token = new URLSearchParams(location.search).get("k") || "";
+const $ = (id) => document.getElementById(id);
+let ws = null, running = false, seq = 0, batch = [], sent = 0, events = 0, lastEvents = 0;
+let wakeLock = null, holdTimer = null;
+
+$("secure").textContent = window.isSecureContext ? "yes" : "no (motion sensors are blocked)";
+$("secure").className = window.isSecureContext ? "ok" : "bad";
+
+function setStatus(text, cls) { $("status").textContent = text; $("status").className = "status " + (cls || ""); }
+
+function connect() {
+  ws = new WebSocket(`wss://${location.host}/ws/phone?k=${encodeURIComponent(token)}`);
+  $("conn").textContent = "connecting…"; $("conn").className = "warn";
+  ws.onopen = () => {
+    $("conn").textContent = "connected"; $("conn").className = "ok";
+    ws.send(JSON.stringify({ type: "hello", ua: navigator.userAgent, secure: window.isSecureContext,
+                             screen: `${screen.width}x${screen.height}` }));
+  };
+  ws.onmessage = (event) => {
+    const m = JSON.parse(event.data);
+    if (m.type === "ping") {
+      ws.send(JSON.stringify({ type: "pong", id: m.id, t0: m.t0, tp: performance.timeOrigin + performance.now() }));
+    }
+  };
+  ws.onclose = (event) => {
+    $("conn").textContent = event.code === 4401 ? "rejected (scan the QR code again)" : "disconnected, retrying…";
+    $("conn").className = "bad";
+    if (running && event.code !== 4401) setTimeout(connect, 1000);
+  };
+}
+
+function num(v) { return v === null || v === undefined || Number.isNaN(v) ? null : v; }
+
+function onMotion(e) {
+  const g = e.accelerationIncludingGravity, a = e.acceleration, r = e.rotationRate;
+  if (!g || num(g.x) === null) return;
+  events++;
+  batch.push([seq++, performance.timeOrigin + e.timeStamp, g.x, g.y, g.z,
+              a ? num(a.x) : null, a ? num(a.y) : null, a ? num(a.z) : null,
+              r ? num(r.alpha) : null, r ? num(r.beta) : null, r ? num(r.gamma) : null]);
+}
+
+setInterval(() => {
+  if (batch.length && ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: "motion", s: batch }));
+    sent += batch.length;
+  }
+  batch = [];  // samples are never buffered: a disconnection is honestly reported as missing data
+}, 100);
+
+setInterval(() => {
+  const rate = events - lastEvents; lastEvents = events;
+  $("rate").textContent = running ? `${rate} per second` : "-";
+  $("sent").textContent = sent;
+  $("pocketInfo").textContent = `${rate} samples per second · ${ws && ws.readyState === WebSocket.OPEN ? "connected" : "not connected"}`;
+  if (running && rate === 0) setStatus("No motion data: this browser is not delivering motion sensor events.", "bad");
+  else if (running && ws && ws.readyState === WebSocket.OPEN) setStatus("Sending motion data. You can put the phone in your pocket.", "ok");
+}, 1000);
+
+async function keepAwake() {
+  try {
+    if ("wakeLock" in navigator) {
+      wakeLock = await navigator.wakeLock.request("screen");
+      $("wake").textContent = "screen kept on"; $("wake").className = "ok";
+      wakeLock.addEventListener("release", () => { $("wake").textContent = "released"; $("wake").className = "warn"; });
+    } else { $("wake").textContent = "not supported: keep the screen on manually"; $("wake").className = "warn"; }
+  } catch (err) { $("wake").textContent = "failed: " + err.message; $("wake").className = "warn"; }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && running) keepAwake();
+});
+
+$("start").addEventListener("click", async () => {
+  if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+    try { await DeviceMotionEvent.requestPermission(); } catch (err) { /* iOS only */ }
+  }
+  running = true;
+  $("start").disabled = true; $("start").textContent = "Running";
+  window.addEventListener("devicemotion", onMotion);
+  connect();
+  await keepAwake();
+  try { await document.documentElement.requestFullscreen(); } catch (err) { /* optional */ }
+  setTimeout(() => { if (running) $("pocket").hidden = false; }, 1500);
+});
+
+// Pocket mode: a black screen that ignores touches, except a 2-second hold to exit.
+$("pocket").addEventListener("pointerdown", () => { holdTimer = setTimeout(() => { $("pocket").hidden = true; }, 2000); });
+for (const name of ["pointerup", "pointercancel", "pointerleave"]) {
+  $("pocket").addEventListener(name, () => clearTimeout(holdTimer));
+}
+</script>
+</body>
+</html>

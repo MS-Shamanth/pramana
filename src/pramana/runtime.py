@@ -1,0 +1,332 @@
+"""The live runtime: sensor threads, the shared pipeline, recording and the dashboard state."""
+
+from __future__ import annotations
+
+import logging
+import queue
+import threading
+from dataclasses import replace
+
+import cv2
+import numpy as np
+
+from .config import Settings
+from .failures import FAILURE_KINDS, Episode, FailureInjector
+from .imaging import encode_jpeg, jpeg_roundtrip
+from .phone import PhoneHub
+from .pipeline import SENSORS, Pipeline
+from .recording import SessionWriter
+from .sensors import CameraSource, MicrophoneSource
+from .timebase import now
+from .types import AudioChunk, MotionSample, jsonable
+
+log = logging.getLogger(__name__)
+
+STATUS_COLOURS = {"OK": (80, 200, 80), "DEGRADED": (0, 190, 255), "FAILED": (60, 60, 230)}
+
+
+class LiveRuntime:
+    """Runs the three live sensor streams through the pipeline.
+
+    Timeline: every timestamp passed to the pipeline is seconds since ``t0``. Starting a recording
+    restarts the timeline and resets all processing state, so the recorded session can be
+    replayed from scratch with identical results.
+    """
+
+    def __init__(
+        self,
+        settings: Settings,
+        *,
+        camera: bool = True,
+        microphone: bool = True,
+        phone: bool = True,
+    ) -> None:
+        self.settings = settings
+        self.enabled = {"camera": camera, "microphone": microphone, "phone": phone}
+        self.vision = self.audio = None
+        if camera:
+            from .perception.vision import VisionPerception
+
+            self.vision = VisionPerception(settings.vision, settings.paths.models)
+            self.vision.warmup(settings.camera.height, settings.camera.width)
+        if microphone:
+            from .perception.audio import AudioPerception
+
+            self.audio = AudioPerception(settings.audio)
+            self.audio.warmup()
+        self.injector = FailureInjector(on_change=self._on_failure_change)
+        self.pipeline = Pipeline(settings, self.vision, self.audio, self.injector, self._on_record)
+        self.t0 = now()
+        self.writer: SessionWriter | None = None
+        self._frame_index = 0
+        self._audio_origin: int | None = None
+        self._stop = threading.Event()
+        self._threads: list[threading.Thread] = []
+        self._frame_queue: queue.Queue = queue.Queue(maxsize=2)
+        self._audio_queue: queue.Queue = queue.Queue()
+        self._motion_queue: queue.Queue = queue.Queue()
+        self.frames_dropped = 0
+        self.preview_clients = 0
+        self._preview: bytes | None = None
+        self._preview_lock = threading.Lock()
+        self.phone_url: str | None = None
+
+        self.camera = CameraSource(settings.camera, self._enqueue_frame) if camera else None
+        self.microphone = (
+            MicrophoneSource(settings.audio, self._enqueue_audio) if microphone else None
+        )
+        self.phone = PhoneHub(self._enqueue_motion, self._on_phone_connection) if phone else None
+
+    # ----- lifecycle ----------------------------------------------------------------------
+    def start(self) -> None:
+        workers = [("ticks", self._tick_loop)]
+        if self.camera:
+            workers.append(("vision", self._vision_loop))
+        if self.microphone:
+            workers.append(("audio", self._audio_loop))
+        if self.phone:
+            workers.append(("motion", self._motion_loop))
+        for name, target in workers:
+            thread = threading.Thread(target=target, name=name, daemon=True)
+            thread.start()
+            self._threads.append(thread)
+        if self.camera:
+            self.camera.start()
+        if self.microphone:
+            self.microphone.start()
+
+    def stop(self) -> None:
+        if self.writer is not None:
+            self.stop_recording()
+        self._stop.set()
+        if self.camera:
+            self.camera.stop()
+        if self.microphone:
+            self.microphone.stop()
+        for thread in self._threads:
+            thread.join(timeout=3)
+
+    def _rel(self, t_abs: float) -> float:
+        return t_abs - self.t0
+
+    # ----- sensor callbacks (sensor threads) ------------------------------------------------
+    def _enqueue_frame(self, image: np.ndarray, t_abs: float) -> None:
+        try:
+            self._frame_queue.put_nowait((image, t_abs))
+        except queue.Full:
+            # Perception is behind: drop the oldest frame so the view stays current.
+            try:
+                self._frame_queue.get_nowait()
+                self.frames_dropped += 1
+            except queue.Empty:
+                pass
+            self._frame_queue.put_nowait((image, t_abs))
+
+    def _enqueue_audio(self, samples: np.ndarray, start_abs: int, t_abs: float) -> None:
+        self._audio_queue.put((samples, start_abs, t_abs))
+
+    def _enqueue_motion(self, samples: list[MotionSample]) -> None:
+        for s in samples:
+            self._motion_queue.put(s)
+
+    def _on_phone_connection(self, connected: bool, t_abs: float) -> None:
+        with self.pipeline.locks["phone"]:
+            t = max(self._rel(t_abs), 0.0)
+            if self.writer:
+                self.writer.add_event(t, "phone_connected" if connected else "phone_disconnected")
+            self.pipeline.on_phone_connection(connected, t)
+        log.info("phone %s", "connected" if connected else "disconnected")
+
+    # ----- workers ----------------------------------------------------------------------
+    def _vision_loop(self) -> None:
+        quality = self.settings.camera.jpeg_quality
+        while not self._stop.is_set():
+            try:
+                image, t_abs = self._frame_queue.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            with self.pipeline.locks["camera"]:
+                t = self._rel(t_abs)
+                if t < 0:
+                    continue  # captured before the timeline restarted
+                decoded, jpeg = jpeg_roundtrip(image, quality)
+                index = self._frame_index
+                self._frame_index += 1
+                if self.writer:
+                    self.writer.add_frame(index, t, jpeg)
+                perceived = self.pipeline.on_frame(decoded, t, index)
+            if self.preview_clients > 0:
+                self._update_preview(perceived)
+
+    def _audio_loop(self) -> None:
+        while not self._stop.is_set():
+            try:
+                samples, start_abs, t_abs = self._audio_queue.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            with self.pipeline.locks["microphone"]:
+                t = self._rel(t_abs)
+                if t < 0:
+                    continue
+                if self._audio_origin is None:
+                    self._audio_origin = start_abs
+                chunk = AudioChunk(start_abs - self._audio_origin, t, samples)
+                if self.writer:
+                    self.writer.add_audio(chunk)
+                self.pipeline.on_audio(chunk)
+
+    def _motion_loop(self) -> None:
+        while not self._stop.is_set():
+            try:
+                s = self._motion_queue.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            with self.pipeline.locks["phone"]:
+                local = replace(s, t=self._rel(s.t), arrival=self._rel(s.arrival))
+                if local.t < 0:
+                    continue
+                if self.writer:
+                    self.writer.add_motion(local)
+                self.pipeline.on_motion(local)
+
+    def _tick_loop(self) -> None:
+        while not self._stop.wait(self.settings.tick_s):
+            self.pipeline.tick(self._rel(now()))
+
+    # ----- outputs ----------------------------------------------------------------------
+    def _on_record(self, record: dict) -> None:
+        writer = self.writer
+        if writer is not None:
+            writer.add_output(record)
+        if record.get("k") == "h":
+            log.info("health %s -> %s %s", record["sensor"], record["status"], record["reasons"])
+
+    def _on_failure_change(self, event: str, episode: Episode) -> None:
+        if self.writer:
+            self.writer.add_event(
+                episode.t_end if event == "failure_end" else episode.t_start,
+                event,
+                sensor=episode.sensor,
+                kind=episode.kind,
+                params=episode.params,
+            )
+
+    # ----- control ----------------------------------------------------------------------
+    def set_failure(self, sensor: str, kind: str | None, params: dict | None = None) -> None:
+        if sensor not in FAILURE_KINDS:
+            raise ValueError(f"unknown sensor {sensor}")
+        if kind is None:
+            self.injector.request_stop(sensor)
+        else:
+            self.injector.request_start(sensor, kind, params)
+
+    def _all_locks(self):
+        return [self.pipeline.locks[s] for s in SENSORS]
+
+    def start_recording(self, name: str | None = None) -> str:
+        locks = self._all_locks()
+        for lock in locks:
+            lock.acquire()
+        try:
+            if self.writer is not None:
+                raise RuntimeError("already recording")
+            self.t0 = now()
+            self._frame_index = 0
+            self._audio_origin = None
+            self.pipeline.reset()
+            meta = {
+                "settings": jsonable(_settings_summary(self.settings)),
+                "sensors": self.enabled,
+                "camera_actual": self.camera.actual if self.camera else None,
+                "microphone": self.microphone.device_name if self.microphone else None,
+            }
+            self.writer = SessionWriter(
+                self.settings.paths.sessions, name, meta, self.settings.audio.sample_rate
+            )
+            if self.phone and self.phone.connected:
+                self.writer.add_event(0.0, "phone_connected")
+                self.pipeline.on_phone_connection(True, 0.0)
+        finally:
+            for lock in reversed(locks):
+                lock.release()
+        log.info("recording to %s", self.writer.dir)
+        return str(self.writer.dir)
+
+    def stop_recording(self) -> str | None:
+        locks = self._all_locks()
+        for lock in locks:
+            lock.acquire()
+        try:
+            writer, self.writer = self.writer, None
+        finally:
+            for lock in reversed(locks):
+                lock.release()
+        if writer is None:
+            return None
+        path = writer.close()
+        log.info("recording saved: %s", path)
+        return str(path)
+
+    # ----- dashboard ----------------------------------------------------------------------
+    def _update_preview(self, perceived: np.ndarray | None) -> None:
+        if perceived is None:
+            image = np.zeros((self.settings.camera.height, self.settings.camera.width, 3), np.uint8)
+            cv2.putText(image, "NO FRAMES (dropout)", (20, 40), cv2.FONT_HERSHEY_SIMPLEX, 0.9,
+                        (60, 60, 230), 2)  # fmt: skip
+        elif self.vision is not None and self.vision.last_result is not None:
+            image = self.vision.last_result.plot(img=perceived.copy(), conf=False, labels=True)
+        else:
+            image = perceived.copy()
+        health = self.pipeline.camera_health.current()
+        label = health.status.name + (f": {', '.join(health.reasons)}" if health.reasons else "")
+        colour = STATUS_COLOURS[health.status.name]
+        position = (10, image.shape[0] - 12)
+        cv2.putText(image, f"camera {label}", position, cv2.FONT_HERSHEY_SIMPLEX, 0.6, colour, 2)
+        data = encode_jpeg(image, 80)
+        with self._preview_lock:
+            self._preview = data
+
+    def preview_jpeg(self) -> bytes | None:
+        with self._preview_lock:
+            return self._preview
+
+    def snapshot(self) -> dict:
+        t = self._rel(now())
+        writer = self.writer
+        latest = self.pipeline.latest
+        vision = latest.get("vision")
+        if vision is not None:
+            vision = {k: v for k, v in vision.items() if k != "persons"} | {
+                "people": [{"id": p["id"], "conf": p["conf"]} for p in vision.get("persons", [])],
+                "latency_ms": self.vision.last_latency_ms if self.vision else None,
+            }
+        audio = latest.get("audio")
+        if audio is not None and self.audio is not None:
+            audio = audio | {"latency_ms": self.audio.last_latency_ms}
+        return jsonable(
+            {
+                "t": t,
+                "enabled": self.enabled,
+                "health": {s: h.to_dict() for s, h in self.pipeline.health().items()},
+                "vision": vision,
+                "audio": audio,
+                "motion": latest.get("motion"),
+                "failures": self.injector.active_kinds(),
+                "failure_kinds": FAILURE_KINDS,
+                "phone": (self.phone.info() | {"url": self.phone_url}) if self.phone else None,
+                "recording": (
+                    {"dir": str(writer.dir), "elapsed_s": t, "counts": dict(writer.counts)}
+                    if writer
+                    else None
+                ),
+                "frames_dropped": self.frames_dropped,
+            }
+        )
+
+
+def _settings_summary(settings: Settings) -> dict:
+    from dataclasses import asdict
+
+    summary = asdict(settings)
+    summary.pop("paths", None)
+    return summary
