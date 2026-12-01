@@ -1,0 +1,16 @@
+{
+ "train": {
+  "windows": 7352,
+  "subjects": 21,
+  "walking_recall": 0.9817,
+  "not_walking_recall": 0.9978,
+  "balanced_accuracy": 0.9898
+ },
+ "test": {
+  "windows": 2947,
+  "subjects": 9,
+  "walking_recall": 0.9935,
+  "not_walking_recall": 0.9981,
+  "balanced_accuracy": 0.9958
+ }
+}

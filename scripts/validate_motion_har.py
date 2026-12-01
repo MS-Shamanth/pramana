@@ -89,8 +89,8 @@ def main() -> int:
         truth_a, pred_a = np.array(truth), np.array(predicted)
         tp = int((truth_a & pred_a).sum())
         tn = int((~truth_a & ~pred_a).sum())
-        recall_walk = tp / max(truth_a.sum(), 1)
-        recall_still = tn / max((~truth_a).sum(), 1)
+        recall_walk = tp / max(int(truth_a.sum()), 1)
+        recall_still = tn / max(int((~truth_a).sum()), 1)
         results[split] = {
             "windows": len(truth),
             "subjects": int(len(set(subjects))),
