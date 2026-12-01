@@ -348,7 +348,7 @@ Chrome on Android exposes motion sensors only on secure pages. Options, in order
 2. Chrome's "insecure origins treated as secure" setting for the laptop's address.
 3. USB port forwarding through Chrome remote debugging, so the phone opens the page as `localhost`.
 
-Options 1 and 2 need the phone and laptop on the same Wi-Fi. Option 1 is implemented: `pramana live` creates a certificate for the laptop's addresses in `certs/` (not committed) and serves the phone page on port 8443. The phone page needs a random token from the QR code, and the dashboard (camera view and controls) is served on `127.0.0.1` only. On Day 1 the laptop is connected to the phone's own hotspot; whether the phone's browser reaches the laptop over it is confirmed in [PROGRESS.md](PROGRESS.md).
+Options 1 and 2 need the phone and laptop on the same Wi-Fi. Options 1 and 2 are implemented (`pramana live` and `pramana live --phone-http`): the laptop creates a certificate for its addresses in `certs/` (not committed) and serves the phone page on port 8443. The phone page needs a random token from the QR code, kept across restarts, and the dashboard (camera view and controls) is served on `127.0.0.1` only. Confirmed on Day 1 with the participant's Android phone over the phone's own hotspot. The page asks Chrome for motion-sensor permission inside the Start tap and falls back to the Generic Sensor API, because the first version received no motion events.
 
 ---
 
@@ -357,7 +357,7 @@ Options 1 and 2 need the phone and laptop on the same Wi-Fi. Option 1 is impleme
 | Risk | Mitigation |
 |---|---|
 | Three live streams are hard to integrate | Recorder and replay from Day 1; experiments run on replay |
-| Too little labelled data | Camera-derived labels plus hand checks; short scripted sessions |
+| Too little labelled data | Guided recordings that label every step; the starting evidence models work before any training |
 | Phone clock drift | Ping-based offset estimate, refreshed during the session |
 | GPU memory (8 GB) | YOLO26 and AST are small; P1 and P2 models load only when used |
 | Slow internet (PyTorch took 26 minutes to download during setup) | Download large P1 models (Gemma 4, Whisper) overnight, when nothing else needs the connection |
@@ -383,7 +383,11 @@ The Official Rules require disclosure of significant third-party technologies, m
 | FastAPI | Server | MIT |
 | scikit-learn | Classifiers and calibration | BSD-3-Clause |
 | React, Vite | Dashboard | MIT |
-| P1 and P2, when used: Ollama, Gemma 4, Whisper, MCP Python SDK, CLAP, SAM 3 | Voice agent, AI-assistant access, sound and object search | Confirmed and listed when added |
+| TypeScript | Dashboard type checking | Apache-2.0 |
+| qrcode, cryptography, sounddevice, soundfile, SciPy | QR code, local HTTPS certificate, audio capture and files, signal processing | BSD / Apache-2.0 / MIT |
+| UCI HAR dataset (Anguita et al., 2013) | Checking the motion features on public smartphone data (not used for training) | CC BY 4.0 |
+| MCP Python SDK (optional) | Read-only access for AI assistants | MIT |
+| P1 and P2, when used: Ollama, Gemma 4, Whisper, CLAP, SAM 3 | Voice agent, sound and object search | Confirmed and listed when added |
 
 **Licensing note:** Ultralytics YOLO is licensed under AGPL-3.0, which requires the project's source code to be available under a compatible licence. The plan is to publish Pramana under AGPL-3.0 when the repository is made public.
 
