@@ -46,8 +46,14 @@ Every failure returned to OK when switched off.
 2. **The laptop camera cannot see the keyboard.** Typing (S2) is therefore observed only when the camera sees hands at desk height and the microphone hears typing; with either one missing it can only be inferred.
 3. **Blur and noise checks needed a contrast-normalised edge measure.** The mean Laplacian could not separate a blurred frame from a healthy one on the real webcam (ratio 0.36), because 8-bit rounding creates small edges everywhere. The 95th percentile divided by image contrast gives 0.2 for blur and 2.1 for noise, and dimming no longer looks like blur.
 
-### Still to do for Day 1
+### Real phone
 
-- Connect the real phone (Android, Chrome) and confirm motion data arrives.
-- Cover the camera by hand and confirm FAILED within 1 second.
-- Record a 1-minute session with all three sensors and run `pramana check-replay` on it.
+The first attempt on the participant's Android phone connected but delivered no motion samples. The page now asks Chrome for motion-sensor permission inside the Start tap, reads the sensors through DeviceMotion events or the Generic Sensor API (whichever delivers data), shows the permission state with step-by-step help, and reports its diagnostics to the laptop. With this version the participant confirmed that all three sensors work live.
+
+### Day 1 result
+
+Tagged `v0.25`. The exact-replay check with all three sensors runs on the first guided recording (Day 2).
+
+## Day 2 · started 1 December · target 50%
+
+- **Guided recording** (`/guide` on the dashboard): a timed script tells the participant what to do (type, read, talk, walk away, put the phone on the table, fidget, and with a helper: a visitor at the door). Every step is saved in the recording with its ground-truth labels, so sessions can train and test Pramana without hand labelling. The first 3 seconds after each step change are left out, because people need a moment to switch activity.

@@ -22,6 +22,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
+from .protocols import PROTOCOLS, protocol_summary
 from .runtime import LiveRuntime
 from .timebase import now
 
@@ -41,6 +42,12 @@ class FailureRequest(BaseModel):
 class RecordingRequest(BaseModel):
     action: str  # "start" or "stop"
     name: str | None = None
+
+
+class StepRequest(BaseModel):
+    protocol: str
+    step: str  # a step id, or "end" / "abort"
+    index: int | None = None
 
 
 def create_dashboard_app(runtime: LiveRuntime) -> FastAPI:
@@ -73,6 +80,38 @@ def create_dashboard_app(runtime: LiveRuntime) -> FastAPI:
         except RuntimeError as exc:
             raise HTTPException(409, str(exc)) from exc
         raise HTTPException(400, "action must be 'start' or 'stop'")
+
+    @app.get("/guide", response_class=HTMLResponse)
+    def guide() -> str:
+        return _page("guide.html")
+
+    @app.get("/api/protocols")
+    def protocols() -> dict:
+        return protocol_summary()
+
+    @app.post("/api/step")
+    def step(request: StepRequest) -> dict:
+        """Mark the start of a guided step (with its ground-truth labels) in the recording."""
+        if request.protocol not in PROTOCOLS:
+            raise HTTPException(400, "unknown protocol")
+        steps = {s["id"]: s for s in PROTOCOLS[request.protocol]["steps"]}
+        if request.step in ("end", "abort"):
+            t = runtime.annotate("protocol_" + request.step, protocol=request.protocol)
+        elif request.step in steps:
+            s = steps[request.step]
+            t = runtime.annotate(
+                "step",
+                protocol=request.protocol,
+                step=s["id"],
+                index=request.index,
+                seconds=s["seconds"],
+                labels=s["labels"],
+            )
+        else:
+            raise HTTPException(400, "unknown step")
+        if t is None:
+            raise HTTPException(409, "not recording")
+        return {"ok": True, "t": t}
 
     @app.get("/phone-qr.svg")
     def phone_qr() -> Response:

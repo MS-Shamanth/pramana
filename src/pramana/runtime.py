@@ -212,6 +212,15 @@ class LiveRuntime:
             )
 
     # ----- control ----------------------------------------------------------------------
+    def annotate(self, kind: str, **data) -> float | None:
+        """Write an event (for example a guided-recording step) at the current session time."""
+        writer = self.writer
+        if writer is None:
+            return None
+        t = self._rel(now())
+        writer.add_event(t, kind, **data)
+        return t
+
     def set_failure(self, sensor: str, kind: str | None, params: dict | None = None) -> None:
         if sensor not in FAILURE_KINDS:
             raise ValueError(f"unknown sensor {sensor}")

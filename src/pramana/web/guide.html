@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pramana · guided recording</title>
+<style>
+  :root { color-scheme: dark; font-family: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+          --bg: #070b18; --card: #111a33; --line: #1f2a4d; --muted: #8fa3c7; --text: #e8ecf5;
+          --ok: #4ade80; --deg: #fbbf24; --fail: #f87171; --accent: #6d8bff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(1200px 600px at 20% -10%, #1b2a5c 0%, var(--bg) 55%); color: var(--text); }
+  header { display: flex; align-items: center; gap: 14px; padding: 16px 28px; }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: .4px; } header .muted { color: var(--muted); }
+  .spacer { flex: 1; }
+  .chips { display: flex; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px;
+          background: var(--card); border: 1px solid var(--line); font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .OK .dot { background: var(--ok); } .DEGRADED .dot { background: var(--deg); } .FAILED .dot { background: var(--fail); }
+  main { max-width: 980px; margin: 0 auto; padding: 12px 28px 40px; }
+  .card { background: color-mix(in srgb, var(--card) 92%, transparent); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
+  label { display: block; color: var(--muted); font-size: 13px; margin: 14px 0 6px; }
+  select, input { width: 100%; background: #0b1124; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; font-size: 15px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  button { border: 0; border-radius: 12px; padding: 13px 20px; font-size: 16px; font-weight: 650; cursor: pointer; color: white; background: var(--accent); }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+  button.danger { background: #3a1820; color: var(--fail); border: 1px solid #5c2430; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .checks { margin: 18px 0; display: grid; gap: 8px; }
+  .check { display: flex; gap: 10px; align-items: center; color: #c9d3ea; }
+  .check .dot { flex: none; }
+  .steps { display: grid; gap: 6px; margin-top: 14px; max-height: 260px; overflow: auto; }
+  .steps div { display: grid; grid-template-columns: 54px 1fr; color: #c9d3ea; font-size: 14px; }
+  .steps span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #run { display: none; text-align: center; }
+  #run.active { display: block; }
+  .stepno { color: var(--muted); letter-spacing: 2px; text-transform: uppercase; font-size: 13px; }
+  .instruction { font-size: clamp(28px, 4.2vw, 46px); line-height: 1.2; font-weight: 700; margin: 18px auto 14px; max-width: 860px; }
+  .extra { font-size: 21px; line-height: 1.6; color: #c9d3ea; max-width: 780px; margin: 0 auto 10px; text-align: left;
+           background: #0b1124; border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; }
+  .timer { font-size: 84px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 10px 0 4px; }
+  .bar { height: 10px; background: #0b1124; border-radius: 99px; overflow: hidden; margin: 6px auto 18px; max-width: 760px; }
+  .bar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #9b7bff); transition: width .25s linear; }
+  .next { color: var(--muted); font-size: 16px; } .next b { color: #c9d3ea; font-weight: 600; }
+  .done { font-size: 22px; } .warn { color: var(--deg); } .bad { color: var(--fail); } .good { color: var(--ok); }
+  .footer { display: flex; justify-content: center; gap: 12px; margin-top: 22px; }
+  #notice { margin-top: 14px; min-height: 22px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pramana</h1><span class="muted">Guided recording</span>
+  <span class="spacer"></span>
+  <div class="chips" id="chips"></div>
+  <a href="/" class="chip" style="color:inherit;text-decoration:none">Dashboard</a>
+</header>
+<main>
+  <section class="card" id="setup">
+    <h2 style="margin:0 0 4px">Record a labelled session</h2>
+    <p class="muted" style="margin:0">The screen tells you what to do. Each step is saved with its labels, so the recording can be used to train and test Pramana.</p>
+    <div class="row">
+      <div><label for="protocol">Script</label><select id="protocol"></select></div>
+      <div><label for="name">Session name</label><input id="name" placeholder="for example s1-morning"></div>
+    </div>
+    <div class="checks" id="checks"></div>
+    <div class="steps" id="preview"></div>
+    <div class="footer"><button id="begin">Start recording</button></div>
+    <div id="notice" class="muted"></div>
+  </section>
+
+  <section class="card" id="run">
+    <div class="stepno" id="stepno"></div>
+    <div class="instruction" id="instruction"></div>
+    <div class="extra" id="extra" hidden></div>
+    <div class="timer" id="timer">0</div>
+    <div class="bar"><span id="progress"></span></div>
+    <div class="next" id="next"></div>
+    <div class="footer"><button class="danger" id="abort">Stop early</button></div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let protocols = {}, state = null, running = false, audio = null, abortRequested = false;
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail || r.statusText);
+  return data;
+}
+
+function tone(freq, start, length) {
+  audio = audio || new AudioContext();
+  const osc = audio.createOscillator(), gain = audio.createGain();
+  osc.frequency.value = freq; osc.connect(gain); gain.connect(audio.destination);
+  const t = audio.currentTime + start;
+  gain.gain.setValueAtTime(0.0001, t); gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  osc.start(t); osc.stop(t + length + 0.05);
+}
+const chime = () => tone(880, 0, 0.18);
+const callBack = () => { tone(660, 0, 0.25); tone(990, 0.35, 0.35); };
+
+function renderChips(s) {
+  const names = { camera: "Camera", microphone: "Microphone", phone: "Phone" };
+  $("chips").innerHTML = Object.entries(names).map(([k, label]) => {
+    const h = s.health[k];
+    return `<span class="chip ${h.status}"><span class="dot"></span>${label}</span>`;
+  }).join("") + (s.recording ? `<span class="chip FAILED"><span class="dot"></span>REC ${Math.round(s.recording.elapsed_s)} s</span>` : "");
+}
+
+function renderChecks(s) {
+  const items = [
+    ["camera", "Camera sees the desk"], ["microphone", "Microphone works"], ["phone", "Phone is connected and in your pocket"],
+  ];
+  $("checks").innerHTML = items.map(([k, text]) => {
+    const h = s.health[k];
+    const why = h.status === "OK" ? "" : ` <span class="${h.status === "FAILED" ? "bad" : "warn"}">(${h.reasons.join(", ").replaceAll("_", " ") || h.status})</span>`;
+    return `<div class="check ${h.status}"><span class="dot"></span>${text}${why}</div>`;
+  }).join("");
+  const ready = ["camera", "microphone", "phone"].every((k) => s.health[k].status !== "FAILED");
+  if (!running) {
+    $("begin").disabled = !ready || !!s.recording;
+    $("notice").textContent = s.recording ? "A recording is already running (stop it on the dashboard)." : ready ? "" : "Fix the red items first.";
+  }
+}
+
+function renderPreview() {
+  const p = protocols[$("protocol").value];
+  if (!p) return;
+  $("preview").innerHTML = p.steps.map((s, i) => `<div><span>${String(i + 1).padStart(2, "0")} · ${s.seconds}s</span>${s.text}</div>`).join("") +
+    `<div><span></span><span>Total about ${Math.round(p.total_s / 60)} minutes</span></div>`;
+}
+
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws/state`);
+  ws.onmessage = (e) => { state = JSON.parse(e.data); renderChips(state); renderChecks(state); };
+  ws.onclose = () => setTimeout(connect, 1000);
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function runStep(name, step, index, total, nextStep) {
+  $("stepno").textContent = `Step ${index + 1} of ${total}`;
+  $("instruction").textContent = step.text;
+  $("extra").hidden = !step.extra; $("extra").textContent = step.extra || "";
+  $("next").innerHTML = nextStep ? `Next: <b>${nextStep.text}</b>` : "Last step";
+  await api("/api/step", { protocol: name, step: step.id, index });
+  if (step.call_back) callBack(); else chime();
+  const end = performance.now() + step.seconds * 1000;
+  while (!abortRequested) {
+    const left = end - performance.now();
+    $("timer").textContent = Math.max(0, Math.ceil(left / 1000));
+    $("progress").style.width = `${100 * (1 - Math.max(0, left) / (step.seconds * 1000))}%`;
+    if (left <= 0) break;
+    await sleep(200);
+  }
+}
+
+$("begin").onclick = async () => {
+  const name = $("protocol").value, p = protocols[name];
+  try {
+    await api("/api/recording", { action: "start", name: $("name").value || name });
+  } catch (err) { $("notice").textContent = "Could not start: " + err.message; return; }
+  running = true; abortRequested = false;
+  $("setup").style.display = "none"; $("run").classList.add("active");
+  try {
+    for (let i = 0; i < p.steps.length && !abortRequested; i++) await runStep(name, p.steps[i], i, p.steps.length, p.steps[i + 1]);
+    await api("/api/step", { protocol: name, step: abortRequested ? "abort" : "end" });
+  } catch (err) { $("notice").textContent = "Problem during recording: " + err.message; }
+  let saved = null;
+  try { saved = (await api("/api/recording", { action: "stop" })).dir; } catch (err) { /* already stopped */ }
+  running = false;
+  $("run").classList.remove("active"); $("setup").style.display = "";
+  callBack();
+  $("notice").innerHTML = abortRequested
+    ? `<span class="warn">Stopped early. The recording is saved and marked as aborted${saved ? ": " + saved : ""}.</span>`
+    : `<span class="good">Done. Saved: ${saved}</span>`;
+};
+
+$("abort").onclick = () => { abortRequested = true; };
+$("protocol").onchange = renderPreview;
+
+(async () => {
+  protocols = await api("/api/protocols");
+  $("protocol").innerHTML = Object.entries(protocols).map(([k, p]) => `<option value="${k}">${p.title}</option>`).join("");
+  renderPreview();
+  connect();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+"""Guided recording protocols.
+
+A protocol is a list of timed steps. Each step tells the participant what to do and states the
+ground truth for every scene state during that step. The guide page sends a "step" event when a
+step starts, so recordings carry exact labels. Labels near step boundaries are less certain
+(people need a moment to change activity), so training and evaluation skip a short guard band.
+"""
+
+from __future__ import annotations
+
+GUARD_S = 3.0  # seconds after each step change that are left out of training and evaluation
+
+READ_ALOUD = (
+    "Pramana watches a workspace through a camera, a microphone and a phone. When one of them "
+    "fails, it keeps working with the others, and it says honestly which facts it observed and "
+    "which it only inferred. Today I am recording sessions so that it can learn what this room "
+    "sounds like and how I move when the camera cannot see me."
+)
+
+BASE = {
+    "at_desk": True,
+    "typing": False,
+    "speaking": False,
+    "movement": "still",
+    "carried": True,
+    "other_person": False,
+    "door": False,
+}
+
+
+def _step(
+    step_id: str, seconds: int, text: str, call_back: bool = False, extra: str = "", **labels
+) -> dict:
+    unknown = set(labels) - set(BASE)
+    if unknown:
+        raise ValueError(f"unknown labels {unknown}")
+    return {
+        "id": step_id,
+        "seconds": seconds,
+        "text": text,
+        "extra": extra,  # optional material shown under the instruction (text to read aloud)
+        "call_back": call_back,  # two beeps: the participant may be away from the screen
+        "labels": {**BASE, **labels},
+    }
+
+
+WORKSPACE = [
+    _step("settle", 15, "Sit at the laptop with the phone in your pocket. Get comfortable."),
+    _step("type", 60, "Type normally: write anything you like.", typing=True),
+    _step("read", 30, "Stop typing. Sit still and read the screen in silence."),
+    _step(
+        "talk",
+        40,
+        "Keep your hands off the keyboard and read this out loud.",
+        extra=READ_ALOUD,
+        speaking=True,
+    ),  # fmt: skip
+    _step("type_talk", 30, "Type and talk at the same time.", typing=True, speaking=True),
+    _step(
+        "walk_away",
+        45,
+        "Stand up, walk out of the camera's view and walk around. "
+        "Come back when you hear two beeps.",
+        at_desk=False,
+        movement="walking",
+    ),  # fmt: skip
+    _step("return_type", 40, "Sit down again and type.", call_back=True, typing=True),
+    _step(
+        "phone_table",
+        35,
+        "Take the phone out of your pocket, put it on the table, keep typing.",
+        typing=True,
+        carried=False,
+    ),  # fmt: skip
+    _step("pocket_still", 30, "Put the phone back in your pocket. Sit still in silence."),
+    _step(
+        "fidget",
+        25,
+        "Stay seated but move around: stretch, turn, shift in the chair.",
+        movement="moving",
+    ),  # fmt: skip
+]
+
+HELPER = [
+    _step(
+        "visitor",
+        40,
+        "Helper: knock or open the door, walk into the camera's view, say "
+        "hello and leave. You stay seated and still.",
+        other_person=True,
+        door=True,
+    ),  # fmt: skip
+    _step("after_visitor", 20, "Sit still in silence."),
+]
+
+PROTOCOLS = {
+    "workspace": {
+        "title": "Workspace activities, alone (about 6 minutes)",
+        "steps": WORKSPACE,
+    },
+    "workspace_helper": {
+        "title": "Workspace activities with a helper (about 7 minutes)",
+        "steps": WORKSPACE + HELPER,
+    },
+}
+
+
+def protocol_summary() -> dict:
+    return {
+        name: {**p, "total_s": sum(s["seconds"] for s in p["steps"])}
+        for name, p in PROTOCOLS.items()
+    }
