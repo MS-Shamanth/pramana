@@ -6,11 +6,11 @@ import { ReplayBar } from "./components/ReplayBar";
 import { Results } from "./components/Results";
 import { SensorPanel } from "./components/Sensors";
 import { Timeline } from "./components/Timeline";
-import { ArrowIcon, LogoMark, SpeakerIcon, StatusMark } from "./icons";
+import { ArrowIcon, CheckIcon, CrossIcon, LogoMark, StatusMark } from "./icons";
 import { STATUS_HELP, STATUS_LABEL, seconds } from "./labels";
 import { post, useLive } from "./live";
 import { replayName, useReplay } from "./replay";
-import { speechAvailable, useCaption, useSpeakSetting, useSpokenUpdates } from "./speech";
+import { useNotes, useNotifications } from "./speech";
 import type { FactStatus, HistoryPoint, Snapshot } from "./types";
 
 const STATUSES: FactStatus[] = ["observed", "inferred", "remembered", "unknown"];
@@ -49,21 +49,6 @@ function Legend() {
   );
 }
 
-function SpeakToggle({ speak, setSpeak }: { speak: boolean; setSpeak: (on: boolean) => void }) {
-  if (!speechAvailable) return null;
-  return (
-    <button
-      type="button"
-      className={speak ? "ghost on" : "ghost"}
-      aria-pressed={speak}
-      title="Read out sensor failures, recoveries and how the facts changed, in the browser's own voice"
-      onClick={() => setSpeak(!speak)}
-    >
-      <SpeakerIcon on={speak} /> {speak ? "Speaking" : "Speak"}
-    </button>
-  );
-}
-
 function RecordControls({ snapshot }: { snapshot: Snapshot | null }) {
   const [name, setName] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -99,13 +84,21 @@ function RecordControls({ snapshot }: { snapshot: Snapshot | null }) {
   );
 }
 
-function Caption() {
-  const text = useCaption();
-  if (!text) return null;
+/** Quiet notifications for what changed on its own; they leave by themselves. */
+function Notifications() {
+  const [notes, dismiss] = useNotes();
   return (
-    <div className="caption" role="status" aria-live="polite" key={text}>
-      <SpeakerIcon on size={16} />
-      <span>{text}</span>
+    <div className="notes" role="status" aria-live="polite">
+      {notes.map((n) => (
+        <button key={n.id} type="button" className={`note ${n.tone}`} onClick={() => dismiss(n.id)} title="Dismiss">
+          <span className="note-icon">{n.tone === "check" ? <CheckIcon size={14} draw /> : n.tone === "corrected" ? <CrossIcon size={14} draw /> : <span className={`dot ${n.tone === "fail" ? "FAILED" : "OK"}`} />}</span>
+          <span className="note-text">
+            <b>{n.title}</b>
+            {n.detail && <span>{n.detail}</span>}
+          </span>
+          <i className="note-timer" />
+        </button>
+      ))}
     </div>
   );
 }
@@ -135,13 +128,11 @@ function StepBanner({ snapshot }: { snapshot: Snapshot }) {
 function Dashboard({
   snapshot,
   history,
-  speak,
   replay,
   above,
 }: {
   snapshot: Snapshot;
   history: HistoryPoint[];
-  speak: boolean;
   replay: boolean;
   above?: React.ReactNode;
 }) {
@@ -190,7 +181,7 @@ function Dashboard({
         </div>
         <Revalidations items={snapshot.scene?.revalidations ?? []} />
         <div className="rise" style={{ "--i": 2 } as React.CSSProperties}>
-          <Ask assistant={snapshot.assistant} voice={snapshot.voice} speak={speak} offline={replay ? () => latest.current : undefined} />
+          <Ask assistant={snapshot.assistant} voice={snapshot.voice} tts={snapshot.tts} offline={replay ? () => latest.current : undefined} />
         </div>
       </div>
     </div>
@@ -235,8 +226,7 @@ function Sidebar({ snapshot, replay }: { snapshot: Snapshot | null; replay: bool
 
 function LiveApp() {
   const { snapshot, connected, history } = useLive();
-  const [speak, setSpeak] = useSpeakSetting();
-  useSpokenUpdates(snapshot, speak);
+  useNotifications(snapshot);
   const models = snapshot?.scene?.models === "learned" ? "trained evidence models" : "rule-based evidence models";
   return (
     <div className="shell">
@@ -251,7 +241,6 @@ function LiveApp() {
           </div>
           <Legend />
           <div className="page-actions">
-            <SpeakToggle speak={speak} setSpeak={setSpeak} />
             <span className={connected ? "conn on" : "conn"} title={connected ? "Receiving the live state" : "Not connected to Pramana"}>
               <span className={`dot ${connected ? "OK live" : "FAILED"}`} />
               {connected ? "Live" : "Offline"}
@@ -259,20 +248,19 @@ function LiveApp() {
           </div>
         </header>
         {snapshot ? (
-          <Dashboard snapshot={snapshot} history={history} speak={speak} replay={false} above={<StepBanner snapshot={snapshot} />} />
+          <Dashboard snapshot={snapshot} history={history} replay={false} above={<StepBanner snapshot={snapshot} />} />
         ) : (
           <div className="splash">{connected ? "Waiting for the first readings" : "Connecting to Pramana on this laptop"}</div>
         )}
       </main>
-      <Caption />
+      <Notifications />
     </div>
   );
 }
 
 function ReplayApp({ name }: { name: string }) {
   const { snapshot, history, controls, error } = useReplay(name);
-  const [speak, setSpeak] = useSpeakSetting();
-  useSpokenUpdates(snapshot, speak);
+  useNotifications(snapshot);
   const keys = useRef(controls);
   keys.current = controls;
   useEffect(() => {
@@ -302,17 +290,14 @@ function ReplayApp({ name }: { name: string }) {
             </span>
           </div>
           <Legend />
-          <div className="page-actions">
-            <SpeakToggle speak={speak} setSpeak={setSpeak} />
-          </div>
         </header>
         {snapshot && controls ? (
-          <Dashboard snapshot={snapshot} history={history} speak={speak} replay above={<ReplayBar controls={controls} />} />
+          <Dashboard snapshot={snapshot} history={history} replay above={<ReplayBar controls={controls} />} />
         ) : (
           <div className="splash">{error ?? "Loading the replay"}</div>
         )}
       </main>
-      <Caption />
+      <Notifications />
     </div>
   );
 }

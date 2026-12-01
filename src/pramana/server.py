@@ -60,6 +60,10 @@ class AskRequest(BaseModel):
     question: str
 
 
+class SpeakRequest(BaseModel):
+    text: str
+
+
 class ListenRequest(BaseModel):
     action: Literal["start", "stop", "cancel"]
 
@@ -103,6 +107,20 @@ def create_dashboard_app(runtime: LiveRuntime) -> FastAPI:
 
         snapshot = runtime.snapshot()
         return await asyncio.to_thread(ask_model, request.question, snapshot)
+
+    @app.post("/api/speak")
+    async def speak(request: SpeakRequest) -> Response:
+        """An answer spoken by ElevenLabs as MP3 (see pramana.tts); 503 without an API key."""
+        from . import tts
+
+        try:
+            audio = await asyncio.to_thread(tts.synthesize, request.text)
+        except tts.TTSError as exc:
+            no_key = "no ElevenLabs API key" in str(exc)
+            if not no_key:
+                log.warning("spoken answer failed: %s", exc)
+            raise HTTPException(503 if no_key else 502, str(exc)) from exc
+        return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
     @app.post("/api/listen")
     async def listen(request: ListenRequest) -> dict:

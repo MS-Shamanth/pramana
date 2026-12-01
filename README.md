@@ -30,7 +30,8 @@ Phone ───► motion features ─┘   (OK/DEGRADED/FAILED) scene engine �
 - **The scene engine** gives each sensor its own evidence model, weights it by health, and carries beliefs forward with a hidden-Markov filter whose memory fades at the pace each state really changes. A fact is *observed* only while a healthy sensor that measures it directly supports it.
 - **Revalidation:** when a failed sensor returns, Pramana checks what it inferred during the outage against what the sensor now reports.
 - **Ask Pramana:** type or say a question ("Can you see me?"). Whisper (`small.en`) turns speech into text and Gemma 4 (`e2b`, through Ollama) answers, both on the laptop, using only the current facts. A checker blocks answers that claim to see, hear or feel something no healthy sensor observed; without the language model, answers come from the facts' own statements.
-- **Spoken updates:** with **Speak** on, the dashboard reads out sensor failures, recoveries, which facts became inferred or unknown, and the recovery checks, using the browser's built-in voice, and shows them as captions.
+- **Notifications:** sensor failures, recoveries, facts that became inferred or unknown, and recovery checks appear as short notifications in the corner, without sound.
+- **Spoken answers:** Ask Pramana says its answer aloud (switch it off with **Voice** in the Ask panel). With an ElevenLabs API key it uses an ElevenLabs voice, otherwise the browser's own voice. Only the answer's text is sent to ElevenLabs.
 
 ## Setup (Windows, NVIDIA GPU)
 
@@ -42,6 +43,8 @@ uv run python scripts/check_env.py       # checks the GPU and downloads/tests YO
 ```
 
 The environment check never opens the camera or records audio.
+
+Optional, for a natural voice on spoken answers: create a file named `.env` in the project folder (git ignores it) with `ELEVENLABS_API_KEY=your key`. You can also set `ELEVENLABS_VOICE_ID` to pick another voice. Pramana reads it within a few seconds, without a restart.
 
 Optional, for Ask Pramana: install [Ollama](https://ollama.com) and run `ollama pull gemma4:e2b` (4.6 GB; `scripts/fetch_ollama_model.py` downloads it at a capped rate for slow or shared connections). Whisper `small.en` (about 1 GB) downloads from Hugging Face the first time a question is spoken. Without them, everything else works and answers come from the facts' statements.
 

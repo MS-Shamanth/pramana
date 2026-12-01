@@ -1,5 +1,9 @@
-// Spoken output (P1 #1): the browser's built-in speech reads out what changed and how it is known.
-// Nothing leaves the laptop: the voice comes from the operating system through speechSynthesis.
+// Notifications and spoken answers.
+//
+// What changes on its own (a sensor failing or coming back, facts changing how they are known,
+// recovery checks) is shown as a short notification and never spoken. Only answers to a question
+// are spoken: by ElevenLabs through the laptop (/api/speak, which keeps the key), or by the
+// browser's own voice when that is unavailable, for example in a replay.
 
 import { useEffect, useRef, useState } from "react";
 import { SENSOR_LABEL, valueLabel } from "./labels";
@@ -7,80 +11,110 @@ import type { FactStatus, HealthStatus, Revalidation, Snapshot } from "./types";
 import { SENSORS } from "./types";
 
 const SETTLE_S = 2.0; // wait this long after a sensor change, so the facts have settled
-const STORAGE_KEY = "pramana.speak";
-const CAPTION_EVENT = "pramana-say";
-const CAPTION_S = 7;
+const NOTE_EVENT = "pramana-note";
+const NOTE_S = 6;
+const MAX_NOTES = 3;
+const VOICE_KEY = "pramana.voice-answers";
 
-/** The sentence Pramana spoke last, for a caption; cleared a few seconds later. */
-export function useCaption(): string | null {
-  const [text, setText] = useState<string | null>(null);
+export type Tone = "fail" | "back" | "check" | "corrected";
+
+export interface Note {
+  id: number;
+  title: string;
+  detail: string;
+  tone: Tone;
+}
+
+let nextId = 1;
+function notify(title: string, detail: string, tone: Tone): void {
+  window.dispatchEvent(new CustomEvent<Note>(NOTE_EVENT, { detail: { id: nextId++, title, detail, tone } }));
+}
+
+/** The notifications on screen; each leaves by itself after a few seconds. */
+export function useNotes(): [Note[], (id: number) => void] {
+  const [notes, setNotes] = useState<Note[]>([]);
   useEffect(() => {
-    let timer = 0;
-    const onSay = (e: Event) => {
-      setText((e as CustomEvent<string>).detail);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setText(null), CAPTION_S * 1000);
+    const timers: number[] = [];
+    const onNote = (e: Event) => {
+      const note = (e as CustomEvent<Note>).detail;
+      setNotes((all) => [...all, note].slice(-MAX_NOTES));
+      timers.push(window.setTimeout(() => setNotes((all) => all.filter((n) => n.id !== note.id)), NOTE_S * 1000));
     };
-    window.addEventListener(CAPTION_EVENT, onSay);
+    window.addEventListener(NOTE_EVENT, onNote);
     return () => {
-      window.removeEventListener(CAPTION_EVENT, onSay);
-      window.clearTimeout(timer);
+      window.removeEventListener(NOTE_EVENT, onNote);
+      timers.forEach((t) => window.clearTimeout(t));
     };
   }, []);
-  return text;
+  return [notes, (id) => setNotes((all) => all.filter((n) => n.id !== id))];
 }
 
-export const speechAvailable = typeof window !== "undefined" && "speechSynthesis" in window;
+// ----- spoken answers --------------------------------------------------------------------
+let current: HTMLAudioElement | null = null;
 
-function pickVoice(): SpeechSynthesisVoice | null {
-  const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en"));
-  const local = voices.filter((v) => v.localService);
-  for (const lang of ["en-IN", "en-GB", "en-US"]) {
-    const v = local.find((x) => x.lang === lang) ?? voices.find((x) => x.lang === lang);
-    if (v) return v;
-  }
-  return local[0] ?? voices[0] ?? null;
+/** Stop any answer being spoken (before listening, so Pramana does not hear itself). */
+export function stopSpeaking(): void {
+  current?.pause();
+  current = null;
+  window.speechSynthesis?.cancel();
 }
 
-/** Speak a sentence now, after anything already queued; it is also shown as a caption. */
-export function say(text: string): void {
-  if (!speechAvailable || !text.trim()) return;
-  window.dispatchEvent(new CustomEvent<string>(CAPTION_EVENT, { detail: text }));
+function browserVoice(text: string): void {
+  if (!("speechSynthesis" in window)) return;
   const utterance = new SpeechSynthesisUtterance(text);
-  const voice = pickVoice();
-  if (voice) {
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
-  }
-  utterance.rate = 1.05;
+  const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en"));
+  const voice = voices.find((v) => v.lang === "en-IN") ?? voices.find((v) => v.lang === "en-GB") ?? voices[0];
+  if (voice) utterance.voice = voice;
   window.speechSynthesis.speak(utterance);
 }
 
-/** On/off switch for spoken output, remembered by the browser. */
-export function useSpeakSetting(): [boolean, (on: boolean) => void] {
-  // ?speak=1 in the address turns it on (browsers still need a click before the voice plays)
-  const [on, setOn] = useState(
-    () =>
-      speechAvailable &&
-      (new URLSearchParams(window.location.search).get("speak") === "1" || localStorage.getItem(STORAGE_KEY) === "1"),
-  );
-  const update = (value: boolean) => {
-    setOn(value);
-    localStorage.setItem(STORAGE_KEY, value ? "1" : "0");
-    if (!value) window.speechSynthesis?.cancel();
-    else say("Spoken updates on.");
-  };
-  return [on, update];
+/** Speak an answer. Returns which voice was used, for the answer's footnote. */
+export async function speakAnswer(text: string, cloud = true): Promise<"elevenlabs" | "browser"> {
+  stopSpeaking();
+  if (cloud) {
+    try {
+      const r = await fetch("/api/speak", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      if (r.ok) {
+        const url = URL.createObjectURL(await r.blob());
+        const audio = new Audio(url);
+        audio.onended = () => URL.revokeObjectURL(url);
+        current = audio;
+        await audio.play();
+        return "elevenlabs";
+      }
+    } catch {
+      /* fall back to the browser's voice */
+    }
+  }
+  browserVoice(text);
+  return "browser";
 }
 
-const HEALTH_WORDS: Record<HealthStatus, string> = { OK: "is back", DEGRADED: "is degraded", FAILED: "failed" };
-const STATUS_ORDER: FactStatus[] = ["observed", "inferred", "remembered", "unknown"];
+/** On or off for spoken answers, remembered by the browser (on unless turned off). */
+export function useVoiceAnswers(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(() => localStorage.getItem(VOICE_KEY) !== "0");
+  return [
+    on,
+    (value: boolean) => {
+      setOn(value);
+      localStorage.setItem(VOICE_KEY, value ? "1" : "0");
+      if (!value) stopSpeaking();
+    },
+  ];
+}
+
+// ----- notifications from the live state ---------------------------------------------------
 const STATUS_INTRO: Record<FactStatus, string> = {
   observed: "Observed again",
   inferred: "Now inferred",
   remembered: "Now remembered",
   unknown: "Now unknown",
 };
+const STATUS_ORDER: FactStatus[] = ["inferred", "remembered", "unknown", "observed"];
 
 interface Pending {
   t: number;
@@ -93,31 +127,36 @@ function list(items: string[]): string {
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
-/** Turn a settled sensor change into one short spoken summary. */
-export function describeChange(p: Pending, snapshot: Snapshot): string {
-  const parts = p.changes.map((c) => {
-    const reason = c.status !== "OK" && c.reasons.length ? `: ${c.reasons[0].replaceAll("_", " ")}` : "";
-    return `${SENSOR_LABEL[c.sensor as keyof typeof SENSOR_LABEL] ?? c.sensor} ${HEALTH_WORDS[c.status]}${reason}.`;
-  });
+function sensorNote(p: Pending, snapshot: Snapshot): void {
+  const failed = p.changes.filter((c) => c.status !== "OK");
+  const label = (s: string) => SENSOR_LABEL[s as keyof typeof SENSOR_LABEL] ?? s;
+  const title = p.changes
+    .map((c) => `${label(c.sensor)} ${c.status === "OK" ? "is back" : c.status === "FAILED" ? "failed" : "degraded"}`)
+    .join(", ");
   const moved: Partial<Record<FactStatus, string[]>> = {};
   for (const f of snapshot.scene?.facts ?? []) {
     const before = p.factsBefore[f.key];
     if (!before || before === f.status) continue;
     (moved[f.status] ??= []).push(f.status === "unknown" ? f.title.toLowerCase() : valueLabel(f.key, f.value).toLowerCase());
   }
-  for (const status of STATUS_ORDER) {
-    const items = moved[status];
-    if (items?.length) parts.push(`${STATUS_INTRO[status]}: ${list(items)}.`);
-  }
-  return parts.join(" ");
+  const parts = STATUS_ORDER.filter((s) => moved[s]?.length).map((s) => `${STATUS_INTRO[s]}: ${list(moved[s]!)}`);
+  const reason = failed[0]?.reasons.length ? failed[0].reasons.join(", ").replaceAll("_", " ") : "";
+  const detail = [reason && `${reason[0].toUpperCase()}${reason.slice(1)}`, ...parts].filter(Boolean).join(". ");
+  notify(title, detail, failed.length ? "fail" : "back");
 }
 
-/** Reads out sensor failures and recoveries, how the facts changed, and recovery checks. */
-export function useSpokenUpdates(snapshot: Snapshot | null, enabled: boolean): void {
+function checkNote(r: Revalidation): void {
+  const observed = valueLabel(r.state, r.observed).toLowerCase();
+  if (r.confirmed) notify(`Confirmed: ${r.title.toLowerCase()}`, `It was ${r.claimed_status}, and the returning sensor sees ${observed}`, "check");
+  else notify(`Corrected: ${r.title.toLowerCase()}`, `It was ${r.claimed_status} as ${valueLabel(r.state, r.claimed).toLowerCase()}, the returning sensor sees ${observed}`, "corrected");
+}
+
+/** Turns sensor changes and recovery checks into notifications (silent). */
+export function useNotifications(snapshot: Snapshot | null): void {
   const last = useRef<{ health: Record<string, HealthStatus>; facts: Record<string, FactStatus> } | null>(null);
   const pending = useRef<Pending | null>(null);
   const seenChecks = useRef(new Set<string>());
-  const heldChecks = useRef<string[]>([]);
+  const heldChecks = useRef<Revalidation[]>([]);
 
   useEffect(() => {
     if (!snapshot) return;
@@ -129,11 +168,7 @@ export function useSpokenUpdates(snapshot: Snapshot | null, enabled: boolean): v
     for (const r of newChecks) seenChecks.current.add(`${r.state}@${r.t}`);
     const previous = last.current;
     last.current = { health, facts };
-    if (!previous || !enabled) {
-      pending.current = null;
-      heldChecks.current = [];
-      return;
-    }
+    if (!previous) return; // the first state is not a change
     if (snapshot.t < (pending.current?.t ?? -Infinity)) pending.current = null; // timeline restarted
 
     for (const s of SENSORS) {
@@ -145,20 +180,24 @@ export function useSpokenUpdates(snapshot: Snapshot | null, enabled: boolean): v
         pending.current = { t: snapshot.t, changes: [change], factsBefore: previous.facts };
       }
     }
-    heldChecks.current.push(...newChecks.map(checkSentence));
+    heldChecks.current.push(...newChecks);
     if (pending.current && snapshot.t - pending.current.t >= SETTLE_S) {
-      say(describeChange(pending.current, snapshot));
+      sensorNote(pending.current, snapshot);
       pending.current = null;
     }
     if (!pending.current && heldChecks.current.length) {
-      say(heldChecks.current.join(" ")); // after the sensor summary they belong to
+      // several checks after one recovery become one notification
+      const checks = heldChecks.current;
       heldChecks.current = [];
+      const wrong = checks.filter((r) => !r.confirmed);
+      if (checks.length === 1) checkNote(checks[0]);
+      else if (!wrong.length) notify("Recovery checked", `Confirmed: ${list(checks.map((r) => r.title.toLowerCase()))}`, "check");
+      else
+        notify(
+          `Recovery checked, ${wrong.length} corrected`,
+          `Corrected: ${list(wrong.map((r) => r.title.toLowerCase()))}. Confirmed: ${list(checks.filter((r) => r.confirmed).map((r) => r.title.toLowerCase())) || "none"}`,
+          "corrected",
+        );
     }
-  }, [snapshot, enabled]);
-}
-
-function checkSentence(r: Revalidation): string {
-  const observed = valueLabel(r.state, r.observed).toLowerCase();
-  if (r.confirmed) return `Confirmed: ${observed}.`;
-  return `Corrected: it was ${r.claimed_status} as ${valueLabel(r.state, r.claimed).toLowerCase()}, now observed ${observed}.`;
+  }, [snapshot]);
 }

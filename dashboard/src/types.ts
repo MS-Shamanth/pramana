@@ -113,6 +113,7 @@ export interface Snapshot {
   frames_dropped: number;
   assistant?: Assistant;
   voice?: VoiceInfo | null;
+  tts?: { provider: "elevenlabs" | "browser"; model: string };
   step?: { protocol: string; id: string; text: string; t: number; seconds: number; number: number; of: number } | null;
 }
 

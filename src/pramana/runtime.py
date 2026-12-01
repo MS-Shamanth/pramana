@@ -352,6 +352,16 @@ class LiveRuntime:
         with self._preview_lock:
             self._preview = data
 
+    def _tts_info(self) -> dict:
+        """Which voice speaks answers; the .env file is re-read at most every 5 s."""
+        from . import tts
+
+        t = now()
+        cached = getattr(self, "_tts_cache", None)
+        if cached is None or t - cached[0] > 5.0:
+            self._tts_cache = (t, tts.info())
+        return self._tts_cache[1]
+
     def preview_jpeg(self) -> bytes | None:
         with self._preview_lock:
             return self._preview
@@ -389,6 +399,7 @@ class LiveRuntime:
                 "frames_dropped": self.frames_dropped,
                 "assistant": dict(agent.status),
                 "voice": self.voice.info() if self.voice else None,
+                "tts": self._tts_info(),
                 "step": self.current_step if writer else None,  # guided recording, if any
             }
         )

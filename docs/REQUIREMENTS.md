@@ -390,7 +390,8 @@ The Official Rules require disclosure of significant third-party technologies, m
 | Ollama | Runs the local language model | MIT |
 | Gemma 4 `e2b` (Google), through Ollama | Ask Pramana: answers questions from the facts | Apache-2.0 (licence file shipped with the model) |
 | Whisper `small.en` (OpenAI), through Transformers | Ask Pramana: spoken questions to text | Apache-2.0 (Hugging Face model card) |
-| Browser speech synthesis (Web Speech API) | Spoken updates; the operating system's own voices | Part of the browser |
+| ElevenLabs text to speech (`eleven_flash_v2_5`), optional | Speaks Ask Pramana's answers. Only the answer's text is sent to ElevenLabs; camera images and microphone audio never leave the laptop. Used only when an API key is set in `.env` | ElevenLabs terms of service (cloud API) |
+| Browser speech synthesis (Web Speech API) | Speaks answers when no ElevenLabs key is set, and in the replay | Part of the browser |
 | P2, if used: CLAP, SAM 3 | Sound and object search | Confirmed and listed when added |
 
 **Licensing note:** Ultralytics YOLO is licensed under AGPL-3.0, which requires the project's source code to be available under a compatible licence. The plan is to publish Pramana under AGPL-3.0 when the repository is made public.

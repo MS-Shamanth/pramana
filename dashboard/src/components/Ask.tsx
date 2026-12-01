@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { answerFromFacts } from "../answer";
-import { SensorIcon } from "../icons";
+import { SensorIcon, SpeakerIcon } from "../icons";
 import { post } from "../live";
-import { say } from "../speech";
+import { speakAnswer, stopSpeaking, useVoiceAnswers } from "../speech";
 import type { Assistant, Snapshot, VoiceInfo } from "../types";
 
 interface Answer {
@@ -15,6 +15,7 @@ interface Answer {
   question?: string;
   heard_s?: number;
   spoken?: boolean;
+  voice?: "elevenlabs" | "browser";
 }
 
 const EXAMPLES = ["Can you see me?", "Am I typing?", "Did anyone come in?", "Which sensors are working?"];
@@ -38,14 +39,16 @@ function modelLine(assistant: Assistant | undefined): { text: string; tone: stri
 export function Ask({
   assistant,
   voice,
-  speak,
+  tts,
   offline,
 }: {
   assistant?: Assistant;
   voice?: VoiceInfo | null;
-  speak: boolean;
+  tts?: { provider: "elevenlabs" | "browser"; model: string };
   offline?: () => Snapshot; // replay: answer in the browser from this snapshot's statements
 }) {
+  const [voiceAnswers, setVoiceAnswers] = useVoiceAnswers();
+  const cloudVoice = !offline && tts?.provider === "elevenlabs";
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState<null | "thinking" | "listening" | "transcribing">(null);
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -55,7 +58,9 @@ export function Ask({
 
   const show = (reply: Answer, spoken: boolean) => {
     setAnswer({ ...reply, spoken });
-    if (speak) say(reply.answer);
+    if (voiceAnswers && reply.answer) {
+      speakAnswer(reply.answer, cloudVoice).then((used) => setAnswer((a) => (a && a.answer === reply.answer ? { ...a, voice: used } : a)));
+    }
   };
 
   const submit = async (q: string) => {
@@ -102,7 +107,7 @@ export function Ask({
       setError((e as Error).message);
       return;
     }
-    window.speechSynthesis?.cancel(); // do not transcribe Pramana's own voice
+    stopSpeaking(); // do not transcribe Pramana's own voice
     setBusy("listening");
     setListenedS(0);
     const began = Date.now();
@@ -127,6 +132,20 @@ export function Ask({
       <header className="block-head">
         <h2>Ask Pramana</h2>
         <span className="muted">answers only from these facts</span>
+        <button
+          type="button"
+          className={voiceAnswers ? "ghost small on" : "ghost small"}
+          aria-pressed={voiceAnswers}
+          onClick={() => setVoiceAnswers(!voiceAnswers)}
+          title={
+            cloudVoice
+              ? "Speak answers with the ElevenLabs voice (only the answer's text is sent)"
+              : "Speak answers with the browser's voice. Add an ElevenLabs key in .env for a better voice"
+          }
+        >
+          <SpeakerIcon on={voiceAnswers} size={14} />
+          {voiceAnswers ? "Voice on" : "Voice off"}
+        </button>
       </header>
       <p className={`model-line ${model.tone}`}>
         <span className={`dot ${model.tone === "ok" ? "OK" : model.tone === "warn" ? "DEGRADED" : ""}`} />
@@ -178,6 +197,7 @@ export function Ask({
                 : `from ${answer.source}, checked against the facts`}
             {answer.heard_s !== undefined && ` · heard in ${answer.heard_s.toFixed(1)} s`}
             {answer.seconds !== undefined && ` · answered in ${answer.seconds.toFixed(1)} s`}
+            {answer.voice && ` · spoken by ${answer.voice === "elevenlabs" ? "ElevenLabs" : "the browser"}`}
           </span>
           {answer.rejected && (
             <details>

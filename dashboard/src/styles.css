@@ -365,17 +365,25 @@ button.break.on:disabled { opacity: 1; }
 .reliability figcaption { display: grid; gap: 2px; margin-top: 4px; font-size: 12px; color: var(--text-3); }
 .reliability figcaption b { color: var(--text); font-weight: 500; }
 
-/* ----- spoken captions ----- */
-.caption {
-  position: fixed; left: 50%; bottom: 24px; z-index: 20; transform: translateX(-50%);
-  display: flex; align-items: flex-start; gap: 12px; max-width: min(760px, calc(100vw - 48px));
-  padding: 12px 16px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line-2);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); font-size: 15px; line-height: 22px;
-  animation: caption var(--enter) var(--ease);
+/* ----- notifications (silent) ----- */
+.notes { position: fixed; right: 24px; bottom: 24px; z-index: 20; display: grid; gap: 8px; width: min(380px, calc(100vw - 48px)); }
+.note {
+  position: relative; overflow: hidden; display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 12px; align-items: start;
+  padding: 12px 16px; border-radius: 12px; text-align: left; background: var(--raised); border: 1px solid var(--line-2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); animation: note-in var(--enter) var(--ease);
 }
-.caption .icon { margin-top: 3px; color: var(--text-3); }
-@keyframes caption { from { opacity: 0; transform: translate(-50%, 8px); } }
-
+.note:hover { border-color: rgba(237, 237, 237, 0.24); }
+.note-icon { display: grid; place-items: center; height: 20px; color: var(--text-3); }
+.note.check .note-icon { color: var(--observed); }
+.note.corrected .note-icon { color: var(--fail); }
+.note-text { display: grid; gap: 2px; min-width: 0; }
+.note-text b { font-weight: 500; font-size: 14px; line-height: 20px; }
+.note-text span { color: var(--text-2); font-size: 13px; line-height: 18px; }
+/* a hairline that runs out while the note is shown (6 s) */
+.note-timer { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(237, 237, 237, 0.16); transform-origin: left; animation: note-timer 6s linear forwards; }
+@keyframes note-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes note-timer { to { transform: scaleX(0); } }
+button.ghost.small { height: 28px; padding: 0 10px; gap: 6px; font-size: 12px; margin-left: auto; }
 /* ----- smaller screens ----- */
 @media (max-width: 1280px) {
   .legend { display: none; }
