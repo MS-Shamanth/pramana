@@ -158,7 +158,7 @@ Each sensor gets a health status (**OK**, **DEGRADED** or **FAILED**) on every u
 |---|---|---|
 | Camera | no frames for 0.5 s; lens blocked (a 16×12 thumbnail is almost uniform); dark (mean brightness below 18 of 255); frozen (identical frames for 1 s) | dim; low contrast; blurred (contrast-normalised edge strength below 35% of the recent healthy level); noisy (above 1.8 times that level); frame rate below half the target |
 | Microphone | no audio for 0.5 s; silent (below −90 dBFS for 0.5 s, as when muted) | clipping (over 0.5% of samples in the last second); noisy (the 2 s noise floor above −35 dBFS, or 25 dB above the healthy floor) |
-| Phone | disconnected; no samples for 0.6 s; stuck (30 identical readings in a row) | invalid readings; sample rate below half of 60 Hz; samples arriving over 0.5 s late; phone apparently not carried |
+| Phone | disconnected; no samples for 0.6 s; stuck (identical readings for 5 s; shorter runs happen on a phone lying perfectly still) | invalid readings; sample rate below half of 60 Hz; samples arriving over 0.5 s late; phone apparently not carried |
 
 A worse status needs a few consecutive updates (3 frames, 2 audio chunks or 6 motion samples) and a better one needs more (8, 6 and 30), so a flickering sensor is not reported healthy too early.
 

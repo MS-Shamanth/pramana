@@ -113,10 +113,12 @@ def test_phone_disconnected_until_connected_then_timeout():
     assert monitor.current().reasons == ("disconnected",)
 
 
-def test_phone_stuck_readings_fail():
+def test_phone_stuck_readings_fail_only_after_5_seconds():
     monitor = PhoneHealthMonitor(PhoneHealthConfig(), 60.0)
     monitor.set_connected(True, 0.0)
-    for k in range(40):
+    for k in range(360):
         t = k / 60
         monitor.update(MotionSample(k, t, t, t, (0.1, 9.8, 0.2), None, None))
+        if k == 120:  # 2 s of identical readings: a still phone can do this
+            assert monitor.current().status != Status.FAILED
     assert monitor.current().reasons == ("stuck",)

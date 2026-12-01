@@ -111,7 +111,9 @@ class MicHealthConfig:
 @dataclass
 class PhoneHealthConfig:
     timeout_s: float = 0.6  # no samples for this long -> FAILED
-    stuck_samples: int = 30  # this many identical readings in a row -> FAILED
+    # Identical readings this many times in a row (5 s at 60 Hz) -> FAILED. A short run can be
+    # normal: some phones repeat the last reading while lying perfectly still (seen on Day 1).
+    stuck_samples: int = 300
     low_rate_ratio: float = 0.5  # sample rate below this share of the expected rate -> DEGRADED
     delayed_s: float = 0.5  # samples arriving this late -> DEGRADED
     max_accel: float = 80.0  # m/s^2, about 8 g; larger readings are treated as invalid

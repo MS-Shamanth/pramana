@@ -172,6 +172,13 @@ def cmd_train(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mcp(args: argparse.Namespace) -> int:
+    from .mcp_server import main as mcp_main
+
+    mcp_main()
+    return 0
+
+
 def cmd_evaluate(args: argparse.Namespace) -> int:
     from .learn.pipeline import evaluate, markdown_report
 
@@ -222,6 +229,9 @@ def main(argv: list[str] | None = None) -> int:
 
     train = sub.add_parser("train", help="learn evidence models from guided recordings")
     train.set_defaults(func=cmd_train)
+
+    mcp = sub.add_parser("mcp", help="MCP server so AI assistants can ask Pramana (read-only)")
+    mcp.set_defaults(func=cmd_mcp)
 
     evaluate = sub.add_parser("evaluate", help="run the experiments (leave one session out)")
     evaluate.add_argument("--out", default="docs/results", help="folder for the report")
