@@ -40,12 +40,22 @@ export function FactCard({ fact, now }: { fact: Fact; now: number }) {
       <ProbabilityBar fact={fact} />
       <p className="statement">{fact.statement}</p>
       <div className="chips">
-        {fact.evidence.map((e) => (
-          <span key={e.sensor} className="chip evidence" title={`weight ${e.weight}, strength ${e.strength}`}>
-            <SensorIcon sensor={e.sensor} size={13} />
-            {e.text}
-          </span>
-        ))}
+        {fact.evidence.map((e) => {
+          const against = e.supports === false;
+          return (
+            <span
+              key={e.sensor}
+              className={against ? "chip evidence against" : "chip evidence"}
+              title={`${SENSOR_LABEL[e.sensor]}${against ? " points the other way" : " supports this"} · strength ${e.strength} · counts ${Math.round(e.weight * 100)}% per step`}
+            >
+              <SensorIcon sensor={e.sensor} size={13} />
+              {e.text}
+              <i className="strength" aria-hidden="true">
+                <b style={{ width: `${Math.min(1, e.strength / 3) * 100}%` }} />
+              </i>
+            </span>
+          );
+        })}
         {fact.unavailable.map((s) => (
           <span key={s} className="chip missing" title={`${SENSOR_LABEL[s]} has failed, so it cannot inform this fact`}>
             <SensorIcon sensor={s} size={13} />

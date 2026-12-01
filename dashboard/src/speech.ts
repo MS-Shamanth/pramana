@@ -58,7 +58,12 @@ export function say(text: string): void {
 
 /** On/off switch for spoken output, remembered by the browser. */
 export function useSpeakSetting(): [boolean, (on: boolean) => void] {
-  const [on, setOn] = useState(() => speechAvailable && localStorage.getItem(STORAGE_KEY) === "1");
+  // ?speak=1 in the address turns it on (browsers still need a click before the voice plays)
+  const [on, setOn] = useState(
+    () =>
+      speechAvailable &&
+      (new URLSearchParams(window.location.search).get("speak") === "1" || localStorage.getItem(STORAGE_KEY) === "1"),
+  );
   const update = (value: boolean) => {
     setOn(value);
     localStorage.setItem(STORAGE_KEY, value ? "1" : "0");

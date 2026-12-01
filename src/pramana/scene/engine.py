@@ -287,7 +287,8 @@ class SceneEngine:
         silent = [s for s in spec.sensors if s not in used_sensors and s not in unavailable]
         evidence = [
             {"sensor": c.sensor, "text": c.text, "weight": round(c.weight, 2),
-             "strength": round(c.strength, 2)}
+             "strength": round(c.strength, 2),
+             "supports": bool(int(np.argmax(c.loglik)) == top)}  # for or against the value
             for c in sorted(used, key=lambda c: -c.strength)
         ]  # fmt: skip
         statement = self._statement(

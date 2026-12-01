@@ -16,8 +16,9 @@ export interface Health {
 export interface EvidenceItem {
   sensor: Sensor;
   text: string;
-  weight: number;
-  strength: number;
+  weight: number; // how much it counts now: sensor health x trust x the new share of its window
+  strength: number; // weighted log-likelihood ratio between the values
+  supports?: boolean; // points to the fact's current value (false: the other way)
 }
 
 export interface Fact {

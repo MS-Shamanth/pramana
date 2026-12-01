@@ -12,6 +12,10 @@ Built for SNH'26 (SpectoV National Hackathon), AI track, problem statement **SNH
 
 **No sensors? Watch the replay:** `uv run pramana demo` opens the dashboard playing the demo script (camera, microphone and phone fail in turn) in your browser. It needs no camera, microphone, phone or GPU.
 
+![The camera is off and the user has walked away: Pramana infers "Away from the desk" from the phone, labels it inferred, and says visual confirmation is unavailable](docs/screenshots/replay-2-left-while-camera-off.png)
+
+*The camera has failed and the user walked away while it was off. Pramana infers "Away from the desk" from the phone's walking rhythm and labels it **inferred** (dashed card); "Someone else" can only be **remembered** (faded). Ten seconds later the camera returns and confirms the inference ([screenshot](docs/screenshots/replay-3-camera-back.png)). From the demo replay, which uses synthetic inputs.*
+
 ## How it works
 
 ```text

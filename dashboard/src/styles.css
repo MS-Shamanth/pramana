@@ -176,6 +176,10 @@ button.toggle.on { color: var(--text); background: rgba(109, 139, 255, 0.16); bo
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; padding: 3px 8px; border-radius: 8px; }
 .chip.evidence { background: rgba(109, 139, 255, 0.12); color: #c8d2f5; }
+.chip.evidence.against { background: rgba(251, 191, 36, 0.1); color: #f3dca0; }
+.chip .strength { display: inline-block; width: 22px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin-left: 2px; }
+.chip .strength b { display: block; height: 100%; background: var(--observed); }
+.chip.against .strength b { background: var(--inferred); }
 .chip.missing { background: rgba(255, 255, 255, 0.03); color: var(--faint); text-decoration: line-through; text-decoration-color: rgba(248, 113, 113, 0.5); }
 .fact-foot { color: var(--faint); font-size: 11px; }
 
