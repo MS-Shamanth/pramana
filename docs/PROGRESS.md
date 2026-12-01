@@ -83,6 +83,8 @@ Tagged `v0.25`. The exact-replay check with all three sensors runs on the first 
   - `pramana train` crashed writing its cache, because real perception records hold numpy numbers, and a half-written cache was left behind for the next run. The cache is now converted first and written atomically (a test covers it).
   - Replay was exact for perception (2,313 frames, 305 sound windows and 265 motion windows identical) but the scene differed at 1 of 307 steps, the moment the microphone failure began. The scene engine used the sensor health *at the moment a step was computed*, which depends on how far each sensor thread had got. It now uses each sensor's health *at the step's own time*, and timeouts are dated when they happened (last item + timeout) rather than when a tick noticed them.
 
+**Exact replay with all three sensors** (`scripts/replay_exactness_check.py`, the Day 1 check that waited for a three-sensor recording): a 39 s recording with the camera, microphone and a scripted fake phone, during which the microphone went silent, the camera was blacked out, the phone dropped out, the microphone got noisy and the camera froze. Live run vs replay: 587 frames, 75 sound windows, 67 motion windows, 13 health changes and 77 scene steps, all identical, maximum difference 0. The recording was deleted afterwards.
+
 ### Measured
 
 | What | Result |
