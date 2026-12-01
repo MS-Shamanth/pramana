@@ -8,7 +8,9 @@ Pramana understands a workspace through a webcam, a microphone and a phone's mot
 
 Built for SNH'26 (SpectoV National Hackathon), AI track, problem statement **SNH-AI-04 SenseFusion: AI for Missing-Sensor Intelligence**.
 
-> **Status:** build phase, 1–6 December 2026. Day 1 (`v0.25`): sensors, perception, health checks, recording and exact replay. Day 2 in progress: scene engine, guided recording, training and experiments, new dashboard. Design: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). Progress and measurements: [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status:** build phase, 1–6 December 2026. Day 1 (`v0.25`): sensors, perception, health checks, recording and exact replay. Day 2 in progress: scene engine, guided recording, training and experiments, new dashboard, spoken output, voice questions, MCP server and a replay that runs without sensors. Design: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). Progress and measurements: [docs/PROGRESS.md](docs/PROGRESS.md).
+
+**No sensors? Watch the replay:** `uv run pramana demo` opens the dashboard playing the demo script (camera, microphone and phone fail in turn) in your browser. It needs no camera, microphone, phone or GPU.
 
 ## How it works
 
@@ -23,6 +25,8 @@ Phone ───► motion features ─┘   (OK/DEGRADED/FAILED) scene engine �
 - **Sensor health** checks every stream for blockage, darkness, freezing, blur, noise, silence, clipping, disconnection and delay, and says why.
 - **The scene engine** gives each sensor its own evidence model, weights it by health, and carries beliefs forward with a hidden-Markov filter whose memory fades at the pace each state really changes. A fact is *observed* only while a healthy sensor that measures it directly supports it.
 - **Revalidation:** when a failed sensor returns, Pramana checks what it inferred during the outage against what the sensor now reports.
+- **Ask Pramana:** type or say a question ("Can you see me?"). Whisper (`small.en`) turns speech into text and Gemma 4 (`e2b`, through Ollama) answers, both on the laptop, using only the current facts. A checker blocks answers that claim to see, hear or feel something no healthy sensor observed; without the language model, answers come from the facts' own statements.
+- **Spoken updates:** with **Speak** on, the dashboard reads out sensor failures, recoveries, which facts became inferred or unknown, and the recovery checks, using the browser's built-in voice, and shows them as captions.
 
 ## Setup (Windows, NVIDIA GPU)
 
@@ -34,6 +38,8 @@ uv run python scripts/check_env.py       # checks the GPU and downloads/tests YO
 ```
 
 The environment check never opens the camera or records audio.
+
+Optional, for Ask Pramana: install [Ollama](https://ollama.com) and run `ollama pull gemma4:e2b` (4.6 GB; `scripts/fetch_ollama_model.py` downloads it at a capped rate for slow or shared connections). Whisper `small.en` (about 1 GB) downloads from Hugging Face the first time a question is spoken. Without them, everything else works and answers come from the facts' statements.
 
 ## Run it
 
@@ -50,7 +56,18 @@ The dashboard only listens on `127.0.0.1`, so nobody else on the network can see
 
 If the phone page shows "Secure page: no" or "No motion data", follow the steps it shows. As a last resort, use the plain-HTTP fallback: run `uv run pramana live --phone-http`, then on the phone open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, enable it, add the address shown (for example `http://10.83.180.95:8080`), relaunch Chrome and scan the new QR code.
 
-Options: `--no-camera`, `--no-mic`, `--no-phone`, `--phone-http`, `--camera N`, `--backend dshow|msmf`.
+- **Ask Pramana:** the panel under the camera. Type a question, or click the microphone button, ask, and click ■. The question is heard through Pramana's own microphone stream, so when the microphone has failed, Pramana says it could not hear you instead of guessing.
+
+Options: `--no-camera`, `--no-mic`, `--no-phone`, `--phone-http`, `--camera N`, `--backend dshow|msmf`, `--no-assistant` (do not load Gemma 4 and Whisper).
+
+## Replay without sensors
+
+```powershell
+uv run pramana demo                                        # opens http://127.0.0.1:8000/?replay=demo
+uv run pramana export-replay --synthetic demo              # rebuilds dashboard/public/replay/demo.json
+```
+
+The replay plays a file through the same dashboard: play, pause, seek and change speed, with the script step on screen. Ask Pramana answers from the facts' statements, and Speak works too. The included demo replay runs the real scene engine on perception records generated from the demo script (synthetic inputs, so it shows behaviour, not accuracy). A replay never contains camera images or audio; people are drawn from their pose keypoints. `pramana export-replay <session>` turns a recorded session into a replay the same way. The dashboard can also be published as a static site (`npm run build:pages` in `dashboard/`, or the *Deploy replay to GitHub Pages* workflow).
 
 ## Replay, training and experiments
 
@@ -66,7 +83,13 @@ A replay sees exactly the frames, audio and motion samples the live run saw, and
 
 ## For AI assistants (MCP)
 
-`uv run pramana mcp` starts a read-only [Model Context Protocol](https://modelcontextprotocol.io) server (stdio) with four tools: `describe_scene`, `sensor_health`, `explain_fact` and `recent_recoveries`. It reads a running `pramana live` and cannot change anything. Requires the MCP SDK (`uv add mcp`).
+`uv run pramana mcp` starts a [Model Context Protocol](https://modelcontextprotocol.io) server (stdio, MCP Python SDK 2.x) with five read-only tools: `describe_scene`, `sensor_health`, `explain_fact`, `recent_recoveries` and `recent_changes`. It reads a running `pramana live` and cannot change anything. Client configuration:
+
+```json
+{"mcpServers": {"pramana": {"command": "uv", "args": ["run", "pramana", "mcp"], "cwd": "<path to this repository>"}}}
+```
+
+`uv run python scripts/mcp_check.py` acts as a client: it starts the server, lists the tools and calls each one.
 
 ## Dashboard development
 
@@ -89,6 +112,9 @@ uv run python scripts/list_audio_inputs.py             # level of every micropho
 uv run python scripts/live_failure_check.py            # with `pramana live` running: test every failure
 uv run python scripts/fake_phone.py <phone URL>        # test the phone connection without a phone
 uv run python scripts/validate_motion_har.py           # motion features on the public UCI HAR dataset
+uv run python scripts/voice_check.py                   # Whisper on questions spoken by Windows' voice
+cd scripts; uv run python ask_check.py                 # with `pramana live` running: ask a few questions
+uv run python scripts/replay_shots.py                  # screenshots of the demo replay
 ```
 
 ## Third-party components

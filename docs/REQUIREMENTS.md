@@ -162,7 +162,7 @@ Each sensor gets a health status (**OK**, **DEGRADED** or **FAILED**) on every u
 
 A worse status needs a few consecutive updates (3 frames, 2 audio chunks or 6 motion samples) and a better one needs more (8, 6 and 30), so a flickering sensor is not reported healthy too early.
 
-**Reliability weights.** A sensor's evidence counts fully when OK, half when DEGRADED and not at all when FAILED. After a recovery, trust starts at 30% and returns to full over 3 seconds (§5.8). Per-condition accuracy from the recordings is reported in the experiments, so the weights can be checked against data.
+**Reliability weights.** A sensor's evidence counts fully when OK, half when DEGRADED and not at all when FAILED. After a recovery, trust starts at 50% and returns to full over 2 seconds (§5.8). Per-condition accuracy from the recordings is reported in the experiments, so the weights can be checked against data.
 
 ### 5.5 Fusion and temporal model (implemented in `pramana/scene/`)
 
@@ -188,7 +188,7 @@ The scene state (facts, statuses, statements and sensor health) is published ove
 When a failed sensor returns to OK:
 
 1. **Revalidation:** for each state the sensor observes directly, Pramana compares the last value it inferred or remembered during the outage with what the returning sensor reports on its own (a majority over its first three steps, or whatever it reports within 5 s). The fused belief is not used for this check, because it still contains the inference being checked. The result is shown on the dashboard, for example "Confirmed: At the desk".
-2. **Gradual trust:** the returning sensor's evidence starts at 30% weight and reaches full weight after 3 seconds, so a sensor that comes back unreliable cannot overturn the scene at once.
+2. **Gradual trust:** the returning sensor's evidence starts at 50% weight and reaches full weight after 2 seconds, so a sensor that comes back unreliable cannot overturn the scene at once.
 3. **Logging:** revalidation outcomes are saved in the recording's outputs for the experiment report.
 
 ### 5.9 Dashboard
@@ -283,7 +283,7 @@ For each state and condition:
 
 5. **CLAP sound search:** describe a sound in words (for example "pressure cooker whistle") and search for it.
 6. **Live learning after recovery:** kept only if a held-out check shows improvement.
-7. **Hosted replay:** the replay version online, so judges can try it without the laptop.
+7. **Hosted replay:** the replay version online, so judges can try it without the laptop. Built on Day 2: `pramana export-replay` writes a replay (health, facts, evidence, recovery checks, sound classes, motion features and pose keypoints; never images or audio), the dashboard plays it (`pramana demo`, or `?replay=<name>`), and `npm run build:pages` builds a static version for GitHub Pages.
 8. **SAM 3 object search by name.** Lowest priority: a large model that competes for GPU memory and is not part of the missing-sensor requirement.
 
 **Rule:** P1 and P2 features only *read* the scene state. They never feed back into fusion, so they cannot change the core's behaviour or the experiment numbers.
@@ -386,8 +386,12 @@ The Official Rules require disclosure of significant third-party technologies, m
 | TypeScript | Dashboard type checking | Apache-2.0 |
 | qrcode, cryptography, sounddevice, soundfile, SciPy | QR code, local HTTPS certificate, audio capture and files, signal processing | BSD / Apache-2.0 / MIT |
 | UCI HAR dataset (Anguita et al., 2013) | Checking the motion features on public smartphone data (not used for training) | CC BY 4.0 |
-| MCP Python SDK (optional) | Read-only access for AI assistants | MIT |
-| P1 and P2, when used: Ollama, Gemma 4, Whisper, CLAP, SAM 3 | Voice agent, sound and object search | Confirmed and listed when added |
+| MCP Python SDK 2.x | Read-only access for AI assistants (`pramana mcp`) | MIT |
+| Ollama | Runs the local language model | MIT |
+| Gemma 4 `e2b` (Google), through Ollama | Ask Pramana: answers questions from the facts | Apache-2.0 (licence file shipped with the model) |
+| Whisper `small.en` (OpenAI), through Transformers | Ask Pramana: spoken questions to text | Apache-2.0 (Hugging Face model card) |
+| Browser speech synthesis (Web Speech API) | Spoken updates; the operating system's own voices | Part of the browser |
+| P2, if used: CLAP, SAM 3 | Sound and object search | Confirmed and listed when added |
 
 **Licensing note:** Ultralytics YOLO is licensed under AGPL-3.0, which requires the project's source code to be available under a compatible licence. The plan is to publish Pramana under AGPL-3.0 when the repository is made public.
 
