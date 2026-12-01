@@ -1,0 +1,62 @@
+[project]
+name = "pramana"
+version = "0.1.0"
+description = "Pramana: AI that knows how it knows. Multimodal scene understanding that stays honest when sensors fail (SNH'26, SNH-AI-04 SenseFusion)."
+readme = "README.md"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [
+    { name = "MS-Shamanth", email = "shamanthms1@gmail.com" }
+]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "cryptography>=50.0.2",
+    "fastapi>=0.165.0",
+    "lap>=0.5.14",
+    "opencv-python>=5.1.0.95",
+    "pandas>=3.1.2",
+    "qrcode[pil]>=8.2",
+    "scikit-learn>=1.9.1",
+    "scipy>=1.18.1",
+    "sounddevice>=0.5.6",
+    "soundfile>=0.14.0",
+    "torch>=2.14.1",
+    "torchvision>=0.29.1",
+    "transformers>=5.24.1",
+    "ultralytics>=8.4.223",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[project.scripts]
+pramana = "pramana:main"
+
+[build-system]
+requires = ["uv_build>=0.11.3,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+# Pramana runs on the participant's Windows laptop (NVIDIA RTX 5050), so resolve for Windows only.
+environments = ["sys_platform == 'win32'"]
+
+# PyTorch CUDA builds live on PyTorch's own index. CUDA 13.0 builds support Blackwell (sm_120) GPUs.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu130" }]
+torchvision = [{ index = "pytorch-cu130" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

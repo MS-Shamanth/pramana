@@ -1,0 +1,34 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Raw recordings contain the participant's face and voice: never commit them
+data/
+
+# Downloaded model weights and tool outputs
+models/
+runs/
+*.pt
+*.onnx
+*.engine
+
+# Local HTTPS certificates for the phone page
+certs/
+
+# Dashboard (Node)
+node_modules/
+dist/
+
+# Secrets and local settings
+.env
+.env.*
+
+# OS and editor files
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
