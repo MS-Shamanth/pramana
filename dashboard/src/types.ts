@@ -102,6 +102,23 @@ export interface Snapshot {
   phone: PhoneInfo | null;
   recording: { dir: string; elapsed_s: number; counts: Record<string, number> } | null;
   frames_dropped: number;
+  assistant?: Assistant;
+  voice?: VoiceInfo | null;
+}
+
+/** Spoken questions: Whisper on this laptop, fed by Pramana's own microphone stream. */
+export interface VoiceInfo {
+  state: "not loaded" | "loading" | "ready" | "unavailable";
+  detail: string;
+  listening: boolean;
+  model: string;
+}
+
+/** The local language model behind Ask Pramana. */
+export interface Assistant {
+  model: string;
+  state: "unknown" | "loading" | "ready" | "unavailable";
+  detail: string;
 }
 
 export interface HistoryPoint {

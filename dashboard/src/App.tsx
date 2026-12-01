@@ -7,9 +7,20 @@ import { SensorPanel } from "./components/Sensors";
 import { Timeline } from "./components/Timeline";
 import { seconds } from "./labels";
 import { post, useLive } from "./live";
+import { speechAvailable, useCaption, useSpeakSetting, useSpokenUpdates } from "./speech";
 import type { Snapshot } from "./types";
 
-function TopBar({ snapshot, connected }: { snapshot: Snapshot | null; connected: boolean }) {
+function TopBar({
+  snapshot,
+  connected,
+  speak,
+  setSpeak,
+}: {
+  snapshot: Snapshot | null;
+  connected: boolean;
+  speak: boolean;
+  setSpeak: (on: boolean) => void;
+}) {
   const [name, setName] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const recording = snapshot?.recording;
@@ -48,6 +59,17 @@ function TopBar({ snapshot, connected }: { snapshot: Snapshot | null; connected:
           </span>
         )}
         {message && <span className="tag">{message}</span>}
+        {speechAvailable && (
+          <button
+            type="button"
+            className={speak ? "toggle on" : "toggle"}
+            aria-pressed={speak}
+            title="Read out sensor failures, recoveries and how the facts changed (the browser's own voice; nothing leaves the laptop)"
+            onClick={() => setSpeak(!speak)}
+          >
+            {speak ? "🔊 Speaking" : "🔈 Speak"}
+          </button>
+        )}
         {recording ? (
           <span className="rec">● REC {seconds(recording.elapsed_s)}</span>
         ) : (
@@ -65,12 +87,24 @@ function TopBar({ snapshot, connected }: { snapshot: Snapshot | null; connected:
   );
 }
 
+function Caption() {
+  const text = useCaption();
+  if (!text) return null;
+  return (
+    <div className="caption" role="status" aria-live="polite">
+      <span aria-hidden="true">🔊</span> {text}
+    </div>
+  );
+}
+
 export default function App() {
   const { snapshot, connected, history } = useLive();
+  const [speak, setSpeak] = useSpeakSetting();
+  useSpokenUpdates(snapshot, speak);
   if (!snapshot) {
     return (
       <div className="app">
-        <TopBar snapshot={null} connected={connected} />
+        <TopBar snapshot={null} connected={connected} speak={speak} setSpeak={setSpeak} />
         <div className="splash">{connected ? "Waiting for data…" : "Connecting to Pramana…"}</div>
       </div>
     );
@@ -78,7 +112,7 @@ export default function App() {
   const facts = snapshot.scene?.facts ?? [];
   return (
     <div className="app">
-      <TopBar snapshot={snapshot} connected={connected} />
+      <TopBar snapshot={snapshot} connected={connected} speak={speak} setSpeak={setSpeak} />
       <main className="layout">
         <div className="main-col">
           <section className="panel scene">
@@ -106,11 +140,12 @@ export default function App() {
         </div>
         <aside className="side-col">
           <CameraView health={snapshot.health.camera} vision={snapshot.vision} />
-          <Ask />
+          <Ask assistant={snapshot.assistant} voice={snapshot.voice} speak={speak} />
           <SensorPanel snapshot={snapshot} />
           <PhonePanel phone={snapshot.phone} />
         </aside>
       </main>
+      <Caption />
     </div>
   );
 }

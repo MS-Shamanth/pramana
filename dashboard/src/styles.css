@@ -76,11 +76,22 @@ button.danger { background: rgba(248, 113, 113, 0.16); border-color: rgba(248, 1
 .button.ghost { color: var(--muted); border-color: var(--panel-border); }
 .button.ghost:hover { color: var(--text); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.toggle { color: var(--muted); background: transparent; border-color: var(--panel-border); }
+button.toggle:hover { color: var(--text); }
+button.toggle.on { color: var(--text); background: rgba(109, 139, 255, 0.16); border-color: rgba(109, 139, 255, 0.55); }
 .tag { font-size: 12px; color: var(--muted); padding: 4px 9px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
 .rec { color: var(--fail); font-weight: 700; font-variant-numeric: tabular-nums; animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.55; } }
 .conn { font-size: 12px; padding: 4px 10px; border-radius: 99px; color: var(--fail); background: rgba(248, 113, 113, 0.12); }
 .conn.on { color: var(--ok); background: rgba(52, 211, 153, 0.12); }
+.caption {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 20;
+  max-width: min(860px, 92vw); padding: 12px 20px; border-radius: 14px;
+  background: rgba(6, 10, 22, 0.92); border: 1px solid rgba(109, 139, 255, 0.45);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); font-size: 16px; line-height: 1.45; color: var(--text);
+  animation: rise 0.25s ease-out;
+}
+@keyframes rise { from { opacity: 0; transform: translate(-50%, 8px); } }
 .splash { display: grid; place-items: center; height: 70vh; color: var(--muted); font-size: 18px; }
 
 /* ----- layout ----- */
@@ -198,6 +209,15 @@ button.break.on { background: var(--fail); color: #1d0a0d; border-color: var(--f
 .ask .answer { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(109, 139, 255, 0.08); border: 1px solid rgba(109, 139, 255, 0.25); }
 .ask .answer p { margin: 0 0 8px; line-height: 1.5; font-size: 15px; }
 .ask details { margin-top: 8px; color: var(--faint); }
+.ask .model-line { margin: -4px 0 10px; font-size: 12px; color: var(--faint); }
+.ask .model-line::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; background: var(--faint); vertical-align: 1px; }
+.ask .model-line.ok::before { background: var(--ok); }
+.ask .model-line.warn::before { background: var(--deg); animation: pulse 1.6s ease-in-out infinite; }
+.ask .answer p.asked { font-size: 13px; color: var(--muted); font-style: italic; margin-bottom: 6px; }
+.ask button.mic { min-width: 46px; background: rgba(255, 255, 255, 0.05); border-color: var(--panel-border); }
+.ask button.mic:hover:not(:disabled) { border-color: rgba(109, 139, 255, 0.6); }
+.ask button.mic.on { background: rgba(248, 113, 113, 0.18); border-color: rgba(248, 113, 113, 0.6); color: var(--fail); font-variant-numeric: tabular-nums; animation: pulse 1.2s ease-in-out infinite; }
+.ask .listening { margin: 8px 0 0; font-size: 12.5px; color: var(--fail); }
 .results { width: 100%; border-collapse: collapse; font-size: 13px; }
 .results th, .results td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--panel-border); }
 .results th { color: var(--faint); font-weight: 600; font-size: 12px; }
