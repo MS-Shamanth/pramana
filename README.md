@@ -14,7 +14,7 @@ Built for SNH'26 (SpectoV National Hackathon), AI track, problem statement **SNH
 
 ![The camera is off and the user has walked away: Pramana infers "Away from the desk" from the phone, labels it inferred, and says visual confirmation is unavailable](docs/screenshots/replay-2-left-while-camera-off.png)
 
-*The camera has failed and the user walked away while it was off. Pramana infers "Away from the desk" from the phone's walking rhythm and labels it **inferred** (dashed card); "Someone else" can only be **remembered** (faded). Ten seconds later the camera returns and confirms the inference ([screenshot](docs/screenshots/replay-3-camera-back.png)). From the demo replay, which uses synthetic inputs.*
+*The camera has failed and the user walked away while it was off. Pramana infers "Away from the desk" from the phone's walking rhythm and labels it **inferred** (dashed rule); "Someone else" can only be **remembered** (dotted rule). The camera panel shows a dashed sketch of what Pramana believes the camera would see, here an empty chair, labelled as an inferred view and never as an image. Ten seconds later the camera returns and confirms the inference ([screenshot](docs/screenshots/replay-3-camera-back.png)). From the demo replay, which uses synthetic inputs.*
 
 ## How it works
 

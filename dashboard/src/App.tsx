@@ -177,7 +177,7 @@ function Dashboard({
       </div>
       <div className="col-side">
         <div className="rise" style={{ "--i": 1 } as React.CSSProperties}>
-          <CameraView health={snapshot.health.camera} vision={snapshot.vision} replay={replay} />
+          <CameraView health={snapshot.health.camera} vision={snapshot.vision} facts={facts} replay={replay} />
         </div>
         <Revalidations items={snapshot.scene?.revalidations ?? []} />
         <div className="rise" style={{ "--i": 2 } as React.CSSProperties}>

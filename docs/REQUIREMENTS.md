@@ -22,7 +22,7 @@ The official challenge asks for a multimodal system that keeps reasoning when in
 |---|---|---|
 | R1 | Detect missing or degraded modalities | Sensor health engine (§5.4) |
 | R2 | Estimate the reliability of the remaining modalities | Data-driven reliability per sensor and health level (§5.4) |
-| R3 | Generate a temporary representation of missing information | Scene state with inferred and remembered facts (§5.5, §5.7) |
+| R3 | Generate a temporary representation of missing information | Scene state with inferred and remembered facts (§5.5, §5.7), drawn as a line sketch in the camera panel while the camera has failed |
 | R4 | Quantify uncertainty | Calibrated probabilities with intervals (§5.6) |
 | R5 | Continue operating without presenting inference as observation | Evidence status on every fact: observed, inferred, remembered, unknown (§4) |
 | R6 | Recalibrate when the missing sensor becomes available again | Recovery check and gradual reliability restore (§5.8) |

@@ -1,6 +1,7 @@
 import { CheckIcon, CrossIcon } from "../icons";
 import { HEALTH_LABEL, fixed, reasonText, valueLabel } from "../labels";
-import type { Audio, Health, Motion, PhoneInfo, Revalidation, Vision } from "../types";
+import type { Audio, Fact, Health, Motion, PhoneInfo, Revalidation, Vision } from "../types";
+import { InferredScene } from "./InferredScene";
 
 const SOUND_GROUPS = ["speech", "typing", "clicking", "footsteps", "door", "knock", "phone_ring", "music", "noise", "silence"];
 
@@ -59,17 +60,30 @@ function PoseView({ vision, failed }: { vision: Vision | null; failed: boolean }
   );
 }
 
-export function CameraView({ health, vision, replay = false }: { health: Health; vision: Vision | null; replay?: boolean }) {
+export function CameraView({
+  health,
+  vision,
+  facts = [],
+  replay = false,
+}: {
+  health: Health;
+  vision: Vision | null;
+  facts?: Fact[];
+  replay?: boolean;
+}) {
   const failed = health.status === "FAILED";
   return (
     <section className="card camera">
       <div className={`camera-frame ${health.status}`}>
         {replay ? <PoseView vision={vision} failed={failed} /> : <img src="/video.mjpg" alt="What the camera sees, with detected people" />}
         {failed && (
-          <div className="camera-lost">
-            <span>No picture</span>
-            <small>{reasonText(health.reasons)}</small>
-          </div>
+          <>
+            <InferredScene facts={facts} />
+            <div className="camera-lost">
+              <span>Camera failed</span>
+              <small>{reasonText(health.reasons)}</small>
+            </div>
+          </>
         )}
       </div>
       <div className="camera-meta">

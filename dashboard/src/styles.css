@@ -279,9 +279,21 @@ button.break.on:disabled { opacity: 1; }
 .camera-frame img, .pose-view { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--enter) var(--ease), filter var(--enter) var(--ease); }
 .camera-frame.FAILED img { opacity: 0.25; filter: grayscale(1); }
 .camera-frame.DEGRADED img { filter: saturate(0.6); }
-.camera-lost { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; animation: rise var(--enter) var(--ease); }
-.camera-lost span { font-size: 15px; font-weight: 500; }
-.camera-lost small { color: var(--fail); font-size: 13px; }
+/* the camera failed: a small badge, and the inferred sketch underneath (R3) */
+.camera-lost { position: absolute; left: 12px; top: 12px; display: grid; gap: 0; padding: 6px 10px; border-radius: 8px; background: rgba(15, 15, 16, 0.85); border: 1px solid var(--line); animation: rise var(--enter) var(--ease); }
+.camera-lost span { font-size: 13px; font-weight: 500; }
+.camera-lost small { color: var(--fail); font-size: 12px; }
+.inferred-scene { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 52px 12px 12px; gap: 10px; animation: sketch-in 700ms var(--ease); }
+.inferred-scene svg { display: block; flex: 1; min-height: 0; width: 100%; }
+@keyframes sketch-in { from { opacity: 0; } }
+.sketch-desk { stroke: rgba(237, 237, 237, 0.08); stroke-width: 2; fill: none; }
+.sketch-inferred { stroke: var(--inferred); }
+.sketch-remembered { stroke: var(--remembered); }
+.sketch-observed { stroke: var(--observed); }
+.inferred-scene g { transition: opacity var(--enter) var(--ease); }
+.inferred-caption { display: grid; gap: 2px; padding: 8px 12px; border-radius: 8px; background: rgba(15, 15, 16, 0.85); border: 1px solid var(--line); }
+.inferred-caption b { font-size: 12px; font-weight: 500; color: var(--inferred); }
+.inferred-caption span { font-size: 12px; line-height: 16px; color: var(--text-2); }
 .camera-meta { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
 .camera-meta .mono { margin-left: auto; }
 .camera-meta .push { margin-left: auto; }
