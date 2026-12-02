@@ -27,9 +27,12 @@ from .models import load_models, save_models, train_models
 CACHE = "clean_outputs.jsonl"
 
 
-def guided_sessions(settings: Settings) -> list[Path]:
+def guided_sessions(settings: Settings, exclude: tuple[str, ...] = ()) -> list[Path]:
+    """Guided recordings, minus any whose name contains one of ``exclude``."""
     out = []
     for path in list_sessions(settings.paths.sessions):
+        if any(x in path.name for x in exclude):
+            continue
         if any(e.get("type") == "step" for e in SessionReader(path).events()):
             out.append(path)
     return out
@@ -71,8 +74,8 @@ def load_examples(sessions: list[Path], settings: Settings) -> dict[str, tuple]:
     return data
 
 
-def train(settings: Settings, out: Path) -> dict:
-    sessions = guided_sessions(settings)
+def train(settings: Settings, out: Path, exclude: tuple[str, ...] = ()) -> dict:
+    sessions = guided_sessions(settings, exclude)
     if not sessions:
         raise SystemExit("No guided recordings yet: record some on http://127.0.0.1:8000/guide")
     data = load_examples(sessions, settings)
@@ -82,13 +85,20 @@ def train(settings: Settings, out: Path) -> dict:
     return {"sessions": list(data), "examples": len(examples), "models": report}
 
 
-def evaluate(settings: Settings) -> dict:
-    sessions = guided_sessions(settings)
-    if len(sessions) < 2:
-        raise SystemExit("Evaluation needs at least two guided recordings (one is held out).")
+def evaluate(
+    settings: Settings, exclude: tuple[str, ...] = (), train_only: tuple[str, ...] = ()
+) -> dict:
+    """Leave one session out. Sessions matching ``train_only`` (for example the session the rules
+    were tuned on) are used for training but never held out, so they cannot flatter the scores."""
+    sessions = guided_sessions(settings, exclude)
+    scored = [p.name for p in sessions if not any(x in p.name for x in train_only)]
+    if len(sessions) < 2 or not scored:
+        raise SystemExit(
+            "Evaluation needs at least two guided recordings, one of them not training-only."
+        )
     data = load_examples(sessions, settings)
     results = []
-    for held_out in data:
+    for held_out in scored:
         training = [e for name, (_, _, ex) in data.items() if name != held_out for e in ex]
         params, _ = train_models(training)
         tmp = settings.paths.models / "scene" / f"_fold_{held_out}.json"
@@ -104,7 +114,8 @@ def evaluate(settings: Settings) -> dict:
         per_session = {f["session"]: f["conditions"][condition].pop("_groups") for f in results}
         calibration[condition] = cross_fitted(per_session)
     return {
-        "sessions": list(data),
+        "sessions": scored,
+        "train_only": [name for name in data if name not in scored],
         "folds": results,
         "summary": summarise(results),
         "calibration": calibration,
@@ -136,10 +147,13 @@ def summarise(folds: list[dict]) -> dict:
 def markdown_report(result: dict) -> str:
     """Tables of balanced accuracy and Brier score per condition (lower Brier is better)."""
     summary = result["summary"]
-    lines = [
-        f"Sessions (leave-one-session-out): {', '.join(result['sessions'])}",
-        "",
-    ]
+    lines = [f"Held-out sessions (leave-one-session-out): {', '.join(result['sessions'])}"]
+    if result.get("train_only"):
+        lines.append(
+            f"Training only, never scored: {', '.join(result['train_only'])} "
+            "(the rules were tuned on it)"
+        )
+    lines.append("")
     for condition in CONDITIONS:
         lines += [f"### {condition.replace('_', ' ').capitalize()}", ""]
         states = sorted({s for m in METHODS for s in summary[condition].get(m, {})})
@@ -158,6 +172,18 @@ def markdown_report(result: dict) -> str:
         lines += ["", f"Status errors (observed without a healthy direct sensor): "
                   f"{summary[condition]['status_errors']}", ""]  # fmt: skip
     lines.append("Cells: balanced accuracy / Brier score.")
+    lines += ["", "### Confident mistakes", "",
+              "Share of steps wrong while claiming 80% or more, mean over the states (lower is "
+              "better).", "",
+              "| Method | " + " | ".join(c.replace("_", " ") for c in CONDITIONS) + " |",
+              "|---" * (len(CONDITIONS) + 1) + "|"]  # fmt: skip
+    for method in METHODS:
+        cells = []
+        for condition in CONDITIONS:
+            values = [m["confident_wrong"] for m in summary[condition].get(method, {}).values()
+                      if "confident_wrong" in m]  # fmt: skip
+            cells.append(f"{np.mean(values):.1%}" if values else "–")
+        lines.append(f"| {method} | " + " | ".join(cells) + " |")
     calibration = result.get("calibration")
     if calibration:
         lines += ["", "### Calibration of Pramana's probabilities", "",

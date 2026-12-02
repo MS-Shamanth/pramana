@@ -52,3 +52,24 @@ def test_training_and_experiments_run_end_to_end(tmp_path):
     assert camera["typing"]["statuses"].get("observed", 0) == 0
     audio = conditions["audio_failure"]["methods"]["pramana"]
     assert audio["speaking"]["coverage"] < 0.2  # speech is honestly unknown without audio
+
+
+def test_evaluate_never_scores_a_training_only_session(tmp_path, monkeypatch):
+    """The session the rules were tuned on can help train, but must never be held out."""
+    from pathlib import Path
+
+    from pramana.config import Paths, Settings
+
+    fake = {}
+    for seed, name in ((1, "s1"), (2, "s2"), (3, "s3")):
+        records, events = synthetic_session(seed)
+        fake[name] = (records, events, examples_from_records(name, records, events))
+    monkeypatch.setattr(pipeline, "guided_sessions", lambda s, ex=(): [Path(n) for n in fake])
+    monkeypatch.setattr(pipeline, "load_examples", lambda sessions, s: dict(fake))
+    (tmp_path / "scene").mkdir()
+    settings = Settings(paths=Paths(models=tmp_path))
+    result = pipeline.evaluate(settings, train_only=("s1",))
+    assert result["sessions"] == ["s2", "s3"] and result["train_only"] == ["s1"]
+    assert [f["session"] for f in result["folds"]] == ["s2", "s3"]
+    report = pipeline.markdown_report(result)
+    assert "Training only, never scored: s1" in report and "### Confident mistakes" in report

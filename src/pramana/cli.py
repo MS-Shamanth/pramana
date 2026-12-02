@@ -180,7 +180,7 @@ def cmd_train(args: argparse.Namespace) -> int:
 
     settings = _settings(args)
     out = settings.paths.models / "scene" / "learned.json"
-    result = train(settings, out)
+    result = train(settings, out, tuple(args.exclude))
     print(f"Trained on {len(result['sessions'])} sessions, {result['examples']} examples -> {out}")
     for name, info in result["models"].items():
         mark = "trained " if info["trained"] else "starting"
@@ -240,7 +240,7 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     from .learn.pipeline import evaluate, markdown_report
 
     settings = _settings(args)
-    result = evaluate(settings)
+    result = evaluate(settings, tuple(args.exclude), tuple(args.train_only))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "experiments.json").write_text(json.dumps(result, indent=1, default=str), "utf-8")
@@ -290,6 +290,9 @@ def main(argv: list[str] | None = None) -> int:
     sessions.set_defaults(func=cmd_sessions)
 
     train = sub.add_parser("train", help="learn evidence models from guided recordings")
+    train.add_argument(
+        "--exclude", action="append", default=[], metavar="NAME", help="leave a session out"
+    )
     train.set_defaults(func=cmd_train)
 
     mcp = sub.add_parser("mcp", help="MCP server so AI assistants can ask Pramana (read-only)")
@@ -312,6 +315,16 @@ def main(argv: list[str] | None = None) -> int:
 
     evaluate = sub.add_parser("evaluate", help="run the experiments (leave one session out)")
     evaluate.add_argument("--out", default="docs/results", help="folder for the report")
+    evaluate.add_argument(
+        "--exclude", action="append", default=[], metavar="NAME", help="leave a session out"
+    )
+    evaluate.add_argument(
+        "--train-only",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="train on a session but never score it (e.g. the one the rules were tuned on)",
+    )
     evaluate.set_defaults(func=cmd_evaluate)
 
     args = parser.parse_args(argv)

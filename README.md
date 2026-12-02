@@ -101,6 +101,7 @@ uv run pramana replay <session>             # run a recording through the pipeli
 uv run pramana check-replay <session>       # replay twice and compare with the live run
 uv run pramana train                        # learn evidence models from guided recordings
 uv run pramana evaluate                     # leave-one-session-out experiments -> docs/results/
+uv run pramana evaluate --train-only s1     # s1 helps train but is never scored (rules were tuned on it)
 ```
 
 A replay sees exactly the frames, audio and motion samples the live run saw, and applies the same failures to the same items, so it reproduces the live outputs. The experiments remove one sensor at a time from held-out sessions and compare Pramana with three baselines: keeping the failed sensor's last output, averaging the remaining sensors, and one classifier trained on all sensors together.
