@@ -48,7 +48,7 @@ def main() -> int:
     for method, preds in runs.items():
         print(f"\n== {method}, {condition}")
         for spec in STATES:
-            where, n = Counter(), 0
+            where, by_status, n = Counter(), Counter(), 0
             for t, lab in labels.items():
                 value = label_value(spec.key, lab)
                 if value not in spec.values or t not in preds:
@@ -61,9 +61,11 @@ def main() -> int:
                     where[
                         f"{step_at.get(t)}: said {spec.values[int(p.argmax())]}, was {value}"
                     ] += 1
+                    by_status[getattr(pred, "status", "-")] += 1
             total = sum(where.values())
             if total:
-                print(f"  {spec.key:<12} {total:4d} of {n} steps ({total / n:.0%})")
+                statuses = ", ".join(f"{k} {c}" for k, c in by_status.most_common())
+                print(f"  {spec.key:<12} {total:4d} of {n} steps ({total / n:.0%})  [{statuses}]")
                 for k, c in where.most_common(4):
                     print(f"      {c:4d}  {k}")
     return 0

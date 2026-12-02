@@ -16,7 +16,11 @@ class StateSpec:
     values: tuple[str, ...]
     sensors: tuple[str, ...]  # sensors with an evidence model for this state
     direct: tuple[frozenset[str], ...]  # sensor sets that together observe the state directly
-    dwell_s: tuple[float, ...]  # mean time the state stays at each value
+    # Mean time the state stays at each value; sets how fast a belief without evidence fades.
+    # Half of the everyday estimates first used: on the first real session that halved confident
+    # mistakes at the same balanced accuracy (scripts/memory_sweep.py). Frozen before the
+    # held-out sessions were recorded.
+    dwell_s: tuple[float, ...]
     prior: tuple[float, ...]  # long-run share of time at each value
     certain: tuple[str, ...]  # wording per value when observed
     hedged: tuple[dict[str, str], ...]  # wording per value when inferred; key = main sensor or "*"
@@ -35,7 +39,7 @@ STATES: tuple[StateSpec, ...] = (
         values=("yes", "no"),
         sensors=("camera", "microphone", "phone"),
         direct=(frozenset({"camera"}),),
-        dwell_s=(300.0, 60.0),
+        dwell_s=(150.0, 30.0),
         prior=(0.7, 0.3),
         certain=("You are at the desk.", "You are away from the desk."),
         hedged=(
@@ -52,7 +56,7 @@ STATES: tuple[StateSpec, ...] = (
         # The laptop camera cannot see the keyboard: typing is observed only when the camera sees
         # hands at keyboard height and the microphone hears typing.
         direct=(frozenset({"camera", "microphone"}),),
-        dwell_s=(20.0, 30.0),
+        dwell_s=(10.0, 15.0),
         prior=(0.35, 0.65),
         certain=("You are typing.", "You are not typing."),
         hedged=(
@@ -67,7 +71,7 @@ STATES: tuple[StateSpec, ...] = (
         values=("yes", "no"),
         sensors=("microphone",),
         direct=(frozenset({"microphone"}),),
-        dwell_s=(8.0, 30.0),
+        dwell_s=(4.0, 15.0),
         prior=(0.2, 0.8),
         certain=("Someone is speaking.", "Nobody is speaking."),
         hedged=(
@@ -82,7 +86,7 @@ STATES: tuple[StateSpec, ...] = (
         values=("still", "moving", "walking"),
         sensors=("phone", "camera", "microphone"),
         direct=(frozenset({"phone"}), frozenset({"camera"})),
-        dwell_s=(30.0, 8.0, 15.0),
+        dwell_s=(15.0, 4.0, 7.5),
         prior=(0.75, 0.15, 0.10),
         certain=("You are sitting still.", "You are moving.", "You are walking."),
         hedged=(
@@ -98,7 +102,7 @@ STATES: tuple[StateSpec, ...] = (
         values=("yes", "no"),
         sensors=("camera", "microphone"),
         direct=(frozenset({"camera"}),),
-        dwell_s=(30.0, 600.0),
+        dwell_s=(15.0, 300.0),
         prior=(0.05, 0.95),
         certain=("Someone else is here.", "Nobody else is in view."),
         hedged=(
@@ -113,7 +117,7 @@ STATES: tuple[StateSpec, ...] = (
         values=("yes", "no"),
         sensors=("microphone",),
         direct=(frozenset({"microphone"}),),
-        dwell_s=(3.0, 600.0),
+        dwell_s=(1.5, 300.0),
         prior=(0.01, 0.99),
         certain=("A door or knock was heard.", "No door or knock."),
         hedged=(

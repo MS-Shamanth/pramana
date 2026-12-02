@@ -132,6 +132,17 @@ At the desk and speech came out about even with the baselines (0.91 against 0.94
 
 A new metric, **confident mistakes** (wrong while claiming at least 80%), is now part of every evaluation. Balanced accuracy cannot see it, because it scores an honest "unknown" by the value it leans towards. After the rule changes, Pramana still makes more of them than the baselines with all sensors working (6.0% against 2.9%). Most of the rest have two causes (`scripts/confident_errors.py`). First, speech was heard during the silent "read" step (AST speech about 0.5 for 18 s), so the label, not the sensor, was wrong there. Second, after the user walked out of view with the phone already dead, no sensor could see the walk, and Pramana remembered "sitting still" for too long. The baselines keep no memory, so they cannot be confidently wrong that way. How fast an unsupported memory should fade is a real tuning question for Day 3, checked on held-out sessions.
 
+**Memory fade, checked:** a status breakdown of the confident mistakes (`scripts/confident_errors.py`) showed that with all sensors they were nearly all *observed* facts (wrong labels and sensor errors), not memory. Memory mattered with a sensor failed: with the camera off, "at the desk" stayed remembered as "yes" for 84 steps of the walk away, because the phone had already stopped. `scripts/memory_sweep.py` scales every state's dwell times (which set how fast a belief without evidence fades) and scores each scale on every condition:
+
+| Dwell times | All sensors | Camera failed | Microphone failed |
+|---|---|---|---|
+| × 0.25 | 0.780 · 1.6% | 0.664 · 3.0% | 0.668 · 1.1% |
+| × 0.5 | 0.795 · 2.4% | 0.677 · 4.3% | 0.677 · 1.4% |
+| × 1 (first values) | 0.792 · 4.0% | 0.676 · 5.4% | 0.677 · 5.3% |
+| × 2 | 0.775 · 5.0% | 0.672 · 5.7% | 0.669 · 6.0% |
+
+Mean balanced accuracy over the states · confident mistakes. Halving the dwell times keeps balanced accuracy and halves confident mistakes; a quarter starts to cost accuracy. The defaults are now half the first everyday estimates (for example, a stay at the desk lasts 150 s on average instead of 300 s). With that, Pramana's confident mistakes on s1 are 3.7% with all sensors (baselines 2.9%), 8.5% with the camera failed (5.5–11.5%), 2.3% with the microphone failed (8.5–8.7%) and 4.5% with the phone failed (3.7%), and ECE fell from 0.047 to 0.028 with all sensors (`docs/results/first_session.md`). This is one more choice made on s1, so it is frozen now and will be judged only on the held-out sessions.
+
 **Interface:**
 - The dashboard was redesigned after an unslop audit (skill by Damir Sokolovsky, CC BY 4.0). It now has graphite surfaces and colour only for how a fact is known or how a sensor is doing.
 - Facts form a ledger, one row per fact, and each way of knowing has its own mark.
