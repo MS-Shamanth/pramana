@@ -39,8 +39,11 @@ def synthetic_session(
         for k in range(int(step["seconds"] * 2)):
             t = round(t0 + (k + 1) * 0.5, 4)
             groups = {g: float(rng.uniform(0, 0.08)) for g in GROUPS}
+            # typing as AST hears it through the raw microphone array in s1: about 0.00 when
+            # nobody types, about 0.02-0.25 for laptop typing
+            groups["typing"] = float(rng.uniform(0, 0.01))
             if lab["typing"]:
-                groups["typing"] = float(rng.uniform(0.3, 0.9))
+                groups["typing"] = float(rng.uniform(0.02, 0.25))
             if lab["speaking"]:
                 groups["speech"] = float(rng.uniform(0.5, 0.95))
             if lab["movement"] == "walking":

@@ -107,3 +107,35 @@ The guide page now warns, with a sound, when a sensor fails by itself during a r
 | Ask Pramana at four moments of the demo replay (7 questions each: all sensors working, camera failed, microphone failed, phone failed; `scripts/ask_eval.py`) | the checker blocked 2 of 28 Gemma drafts, both overclaims with the microphone failed ("No, there is no speech" while speech was unknown; "You are not typing" while typing was unknown), and the facts' statements answered instead; the 26 accepted answers were reviewed by hand and none states more than its facts; median answer time 0.3 s (`docs/results/ask_pramana.md`) |
 
 **Not yet confirmed:** a spoken question through the laptop speaker did not reach the microphone loud enough (the speech peaked 6 dB above the room), so voice input still needs a test with a real voice.
+
+### 2 December: first real session, rules checked, quieter interface
+
+**The rules met real data.** `scripts/confident_errors.py` lists where a method is wrong while claiming 80% or more. On s1, 209 of Pramana's 640 typing steps were confident mistakes ("typing" while reading, talking or sitting still), and `scripts/cue_stats.py` showed why:
+
+- The laptop camera saw the hands at desk height in 95–100% of frames in every seated step, typing or not, but the rule counted it as moderate evidence for typing. The fusion then piled it up step after step.
+- Through the raw microphone array, AST gave real laptop typing a "typing" probability of only about 0.01–0.09 (median), and 0.00 otherwise. The rule needed 0.15 to count it at all, so real typing looked like silence.
+- Typing moved the head and torso about 0.10–0.20 shoulder widths per second, which the movement rule called "moving" (its threshold was 0.15).
+
+The three rules now match what the sensors showed: hands at desk height are weak evidence, hands away from the desk count against typing, faint typing sound counts, and the "still" threshold is 0.3. The synthetic sessions used by the tests now produce typing sounds at the real level too.
+
+**First comparison on real data** (`scripts/first_comparison.py`, `docs/results/first_session.md`): one session, starting rules, no training, B3 left out because it needs training data. These are development numbers, because the rules were just adjusted on the same session.
+
+| Balanced accuracy | All sensors | Camera failed | Microphone failed | Phone failed |
+|---|---|---|---|---|
+| Typing: Pramana | 0.87 | 0.82 | 0.64 | 0.88 |
+| Typing: B1 last observation | 0.75 | 0.78 | 0.50 | 0.78 |
+| Typing: B2 equal weights | 0.75 | 0.78 | 0.50 | 0.78 |
+| Movement: Pramana | 0.57 | 0.49 | 0.49 | 0.49 |
+| Movement: B1 / B2 | 0.41 | 0.50 / 0.49 | 0.50 | 0.50 |
+
+At the desk and speech came out about even with the baselines (0.91 against 0.94, and 0.82 against 0.84). Two things limit this session: the phone stopped at 128 s, so nothing could see the walk while the camera was off, and the room had music and some talking during silent steps. Pramana made no status errors in any condition. With the microphone failed, it decided speech only 4% of the time instead of guessing.
+
+A new metric, **confident mistakes** (wrong while claiming at least 80%), is now part of every evaluation. Balanced accuracy cannot see it, because it scores an honest "unknown" by the value it leans towards. After the rule changes, Pramana still makes more of them than the baselines with all sensors working (6.0% against 2.9%). Most of the rest have two causes (`scripts/confident_errors.py`). First, speech was heard during the silent "read" step (AST speech about 0.5 for 18 s), so the label, not the sensor, was wrong there. Second, after the user walked out of view with the phone already dead, no sensor could see the walk, and Pramana remembered "sitting still" for too long. The baselines keep no memory, so they cannot be confidently wrong that way. How fast an unsupported memory should fade is a real tuning question for Day 3, checked on held-out sessions.
+
+**Interface:**
+- The dashboard was redesigned after an unslop audit (skill by Damir Sokolovsky, CC BY 4.0). It now has graphite surfaces and colour only for how a fact is known or how a sensor is doing.
+- Facts form a ledger, one row per fact, and each way of knowing has its own mark.
+- Motion is quiet: numbers tween, a changed fact is marked briefly, and recovery checks draw their tick.
+- Changes now appear as silent notifications. Only Ask Pramana's answers are spoken, by an ElevenLabs voice (`eleven_flash_v2_5`, about 0.8 s for a sentence, only the answer's text is sent) or by the browser's voice without a key.
+
+**Reliability:** `pramana live` stopped three times without a message on Days 1 and 2. Live runs now log to `data/logs/` with crash reports, uncaught thread errors, console close events and a memory heartbeat. `scripts/live.ps1` runs it in its own hidden window, so a closed terminal cannot stop it.

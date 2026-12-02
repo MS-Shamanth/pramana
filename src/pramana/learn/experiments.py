@@ -37,6 +37,7 @@ CONDITIONS = {
 }
 METHODS = ("pramana", "last_observation", "equal_weight", "full_input")
 DETECTION_DELAY_S = 0.25  # measured live on Day 1 (0.2-0.55 s); used for record-level failures
+CONFIDENT = 0.8  # a prediction this sure or surer counts as a confident claim
 
 
 @dataclass
@@ -262,6 +263,9 @@ def score(predictions: dict, grid_labels: dict, window: tuple[float, float] | No
             ),
             "brier": float(((p_arr - onehot) ** 2).sum(axis=1).mean()),
             "ece": ece(p_arr.max(axis=1), (guess == y_arr).astype(float)),
+            # Wrong while claiming at least 80%: the failure Pramana exists to avoid. Balanced
+            # accuracy cannot see it, because it scores an honest "unknown" by its leaning value.
+            "confident_wrong": float(((p_arr.max(axis=1) >= CONFIDENT) & (guess != y_arr)).mean()),
         }
         if statuses:
             decided = np.array([s != "unknown" for s in statuses])
