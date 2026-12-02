@@ -46,6 +46,10 @@ def cmd_live(args: argparse.Namespace) -> int:
     from .server import serve
 
     settings = _settings(args)
+    from .diagnostics import start as start_diagnostics
+
+    log_file = start_diagnostics(settings.paths.data / "logs")
+    print(f"Log: {log_file}", flush=True)
     print("Loading models…", flush=True)
     runtime = LiveRuntime(
         settings, camera=not args.no_camera, microphone=not args.no_mic, phone=not args.no_phone

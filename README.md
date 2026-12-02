@@ -67,6 +67,8 @@ If the phone page shows "Secure page: no" or "No motion data", follow the steps 
 
 Options: `--no-camera`, `--no-mic`, `--no-phone`, `--phone-http`, `--camera N`, `--backend dshow|msmf`, `--no-assistant` (do not load Gemma 4 and Whisper).
 
+Every live run writes a log to `data/logs/` (log lines only), with crash reports and a heartbeat every 5 minutes. To keep Pramana running independently of any terminal, use `powershell -File scripts\live.ps1` (`-Status` shows the last log lines, `-Stop` stops it).
+
 ## Replay without sensors
 
 ```powershell
