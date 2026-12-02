@@ -76,7 +76,22 @@ uv run pramana demo                                        # opens http://127.0.
 uv run pramana export-replay --synthetic demo              # rebuilds dashboard/public/replay/demo.json
 ```
 
-The replay plays a file through the same dashboard: play, pause, seek and change speed, with the script step on screen. Ask Pramana answers from the facts' statements, and Speak works too. The included demo replay runs the real scene engine on perception records generated from the demo script (synthetic inputs, so it shows behaviour, not accuracy). A replay never contains camera images or audio; people are drawn from their pose keypoints. `pramana export-replay <session>` turns a recorded session into a replay the same way. The dashboard can also be published as a static site (`npm run build:pages` in `dashboard/`, or the *Deploy replay to GitHub Pages* workflow).
+The replay plays a file through the same dashboard: play, pause, seek and change speed, with the script step on screen. Ask Pramana answers from the facts' statements, and can speak its answers. The included demo replay runs the real scene engine on perception records generated from the demo script (synthetic inputs, so it shows behaviour, not accuracy). A replay never contains camera images or audio; people are drawn from their pose keypoints. `pramana export-replay <session>` turns a recorded session into a replay the same way. The dashboard can also be published as a static site (`npm run build:pages` in `dashboard/`, or the *Deploy replay to GitHub Pages* workflow).
+
+## Results so far
+
+Held-out results come from `pramana evaluate` on guided sessions that no rule or model was tuned on; they are not in yet. What is measured so far:
+
+- **Phone motion rules on public data** (UCI HAR, 30 people, waist-worn phone, walking or not): balanced accuracy 0.996 on the 9 test subjects (2,947 windows). Nothing was trained on this data ([motion_uci_har.json](docs/results/motion_uci_har.json)).
+- **First real session, development numbers.** One guided session of 351 s; the rules were adjusted on this same session, so these numbers show the mechanics and are not a test ([first_session.md](docs/results/first_session.md)). Typing, balanced accuracy:
+
+  | Method | All sensors | Camera failed | Microphone failed | Phone failed |
+  |---|---|---|---|---|
+  | Pramana | 0.87 | 0.81 | 0.64 | 0.88 |
+  | Best baseline | 0.75 | 0.78 | 0.50 | 0.78 |
+
+  At the desk and speech come out about even with the baselines. Wrong while claiming 80% or more: Pramana 3.7% of steps with all sensors (baselines 2.9%), 2.3% with the microphone failed (baselines 8.5–8.7%). No fact was labelled observed without a healthy sensor that observes it, in any condition.
+- **Ask Pramana** (Gemma 4 E2B on the laptop GPU): median answer 0.3 s over 28 questions at four moments of the demo replay; the answer checker blocked 2 drafts and answered from the facts instead ([ask_pramana.md](docs/results/ask_pramana.md)).
 
 ## Replay, training and experiments
 
