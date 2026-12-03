@@ -24,7 +24,9 @@ A screen recording of the dashboard while the **demo** guided script runs (`/gui
 | 2:10–2:22 | Red ✗ in recovery checks | Step 7: microphone back | "It had only remembered 'quiet'. The microphone comes back and corrects it." |
 | 2:22–2:55 | Phone card red; movement still observed | Steps 8–9: phone disconnected, then back | "Lose the phone and the camera still sees that I'm sitting still." |
 | 2:55–3:20 | Ask panel | Ask by voice: "Can you see me?" with the camera covered by hand | Gemma answers from the facts; if it overclaims, the checker blocks it ("The model's answer was blocked by the checker"). |
-| 3:20–3:35 | Results view or slides | | Key numbers from `docs/results/` (accuracy and calibration per condition, against the three baselines). "Everything runs on this laptop. The code is on GitHub." |
+| 3:20–3:45 | Sidebar **Random failures**, then "Checked after recovery" | Switch on random failures and keep working, walk away once while the camera is down | "Now the sensors fail at random. Every time one comes back, Pramana checks its own guesses, and the same check is applied to a system that just keeps the last reading." Point at the two bars. |
+| 3:45–4:00 | One fact opened (click "At the desk") | | "And for any fact you can see how it knew: what each sensor said, and when it changed its mind." |
+| 4:00–4:15 | Results view or slides | | Key numbers from `docs/results/` (accuracy and calibration per condition, against the three baselines). "Everything runs on this laptop. The code is on GitHub." |
 
 ## After recording
 

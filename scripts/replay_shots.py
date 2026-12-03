@@ -19,6 +19,7 @@ MOMENTS = {
     "replay-4-microphone-failed": 105,
     "replay-5-phone-failed": 135,
     "replay-6-fact-history": (150, "typing"),  # one fact's history opened
+    "replay-7-scoreboard": 150,  # the recovery scoreboard at the end of the script
 }
 
 

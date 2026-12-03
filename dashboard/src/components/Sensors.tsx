@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SensorIcon } from "../icons";
 import { HEALTH_LABEL, SENSOR_LABEL, fixed, reasonText } from "../labels";
 import { post } from "../live";
@@ -88,6 +88,87 @@ export function SensorPanel({ snapshot, readOnly = false }: { snapshot: Snapshot
       {SENSORS.map((s) => (
         <SensorRow key={s} sensor={s} snapshot={snapshot} readOnly={readOnly} />
       ))}
+    </div>
+  );
+}
+
+const CALM_S: [number, number] = [8, 16]; // all sensors working between failures
+const BROKEN_S: [number, number] = [10, 22]; // how long one failure lasts
+const between = ([a, b]: [number, number]) => a + Math.random() * (b - a);
+
+/**
+ * Random failures, for demos: one sensor at a time fails in a random way for 10 to 22 s, then
+ * all work again for 8 to 16 s. It only switches off failures it switched on itself.
+ */
+export function ChaosToggle({ snapshot }: { snapshot: Snapshot }) {
+  const [on, setOn] = useState(false);
+  const [plan, setPlan] = useState<{ text: string; until: number } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const mine = useRef<{ sensor: Sensor; kind: string } | null>(null);
+  const kinds = useRef(snapshot.failure_kinds);
+  kinds.current = snapshot.failure_kinds;
+
+  useEffect(() => {
+    if (!on) return;
+    let timer = 0;
+    let stopped = false;
+    const clearMine = async () => {
+      const m = mine.current;
+      mine.current = null;
+      if (m) await post("/api/failure", { sensor: m.sensor, kind: null }).catch(() => undefined);
+    };
+    const calm = () => {
+      if (stopped) return;
+      const wait = between(CALM_S);
+      setPlan({ text: "all sensors working", until: Date.now() + wait * 1000 });
+      timer = window.setTimeout(breakOne, wait * 1000);
+    };
+    const breakOne = async () => {
+      if (stopped) return;
+      const sensor = SENSORS[Math.floor(Math.random() * SENSORS.length)];
+      const options = kinds.current[sensor] ?? [];
+      const kind = options[Math.floor(Math.random() * options.length)];
+      const span = between(BROKEN_S);
+      if (kind) {
+        try {
+          await post("/api/failure", { sensor, kind });
+          mine.current = { sensor, kind };
+          setPlan({ text: `${SENSOR_LABEL[sensor].toLowerCase()} ${kind}`, until: Date.now() + span * 1000 });
+        } catch {
+          /* try again after the next calm spell */
+        }
+      }
+      timer = window.setTimeout(async () => {
+        await clearMine();
+        calm();
+      }, span * 1000);
+    };
+    calm();
+    const tick = window.setInterval(() => setNow(Date.now()), 500);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      window.clearInterval(tick);
+      setPlan(null);
+      clearMine();
+    };
+  }, [on]);
+
+  const left = plan ? Math.max(0, Math.ceil((plan.until - now) / 1000)) : 0;
+  return (
+    <div className={`chaos${on ? " on" : ""}`}>
+      <button type="button" className={on ? "secondary" : "ghost"} onClick={() => setOn((v) => !v)} aria-pressed={on}>
+        {on ? "Stop random failures" : "Random failures"}
+      </button>
+      <span className="muted">
+        {on && plan ? (
+          <>
+            <span className="chaos-now">{plan.text}</span> · {left} s
+          </>
+        ) : (
+          "One sensor at a time fails in a random way, then recovers"
+        )}
+      </span>
     </div>
   );
 }

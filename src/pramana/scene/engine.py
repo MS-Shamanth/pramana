@@ -143,6 +143,7 @@ class _Tracker:
     last_evidence: float | None = field(init=False, default=None)
     last_indirect: float | None = field(init=False, default=None)
     last_observed: float | None = field(init=False, default=None)
+    last_observed_value: str | None = field(init=False, default=None)
     outage: dict | None = field(init=False, default=None)  # what was believed while not observed
 
     def __post_init__(self) -> None:
@@ -198,6 +199,7 @@ class _Tracker:
             self.status, self.since = status, t
         if observed:
             self.last_observed = t
+            self.last_observed_value = spec.values[top]
         return top, p, interval, status, used, supporting, against
 
 
@@ -224,6 +226,14 @@ class SceneEngine:
         # The latest steps' probabilities and evidence (for the dashboard's fact history; not
         # part of the recorded scene records, which stay compact).
         self.details: deque[tuple[float, dict]] = deque(maxlen=16)
+        # Every recovery check, scored for Pramana and for a system that keeps a failed
+        # sensor's last reading (baseline B1): right, wrong, or (Pramana only) "cannot tell".
+        # "changed" counts the checks where the world changed while the sensor was off (the
+        # returning sensor sees something else than it last saw): the last reading is wrong
+        # there by definition, so these are the checks that show what inference adds.
+        self.scoreboard = {"pramana": {"right": 0, "wrong": 0, "cannot_tell": 0},
+                           "last_reading": {"right": 0, "wrong": 0},
+                           "changed": {"caught": 0, "missed": 0, "cannot_tell": 0}}  # fmt: skip
         self._health: dict[str, Status] = {}
         self._recovered_at: dict[str, float] = {}
         self._last_t = 0.0
@@ -286,8 +296,10 @@ class SceneEngine:
             )
             revalidation = self._revalidate(spec, tracker, previous_status, fact, used, ok, t)
             if revalidation:
-                self.revalidations.append(revalidation)
-                records.append({"k": "r", **revalidation})
+                self._score(revalidation)
+                if revalidation["claimed"] is not None:  # Pramana claimed something to check
+                    self.revalidations.append(revalidation)
+                    records.append({"k": "r", **revalidation})
             self.facts[spec.key] = fact
         facts = {k: f.compact() for k, f in self.facts.items()}
         records.insert(0, {"k": "s", "t": t, "facts": facts})
@@ -368,7 +380,8 @@ class SceneEngine:
         outage = tracker.outage
         sensors_down = not any(d <= ok for d in spec.direct)
         if previous_status == "observed" and sensors_down and outage is None:
-            tracker.outage = outage = {"started": t, "value": None, "status": None, "votes": []}
+            tracker.outage = outage = {"started": t, "value": None, "status": None, "votes": [],
+                                       "kept": tracker.last_observed_value}  # fmt: skip
         if outage is None:
             return None
         if outage.get("back") is None and fact.status in ("inferred", "remembered"):
@@ -386,10 +399,13 @@ class SceneEngine:
         if len(outage["votes"]) < 3 and t - back < REVALIDATE_WITHIN_S:
             return None
         tracker.outage = None
-        if outage["value"] is None or not outage["votes"]:
-            return None  # nothing was claimed during the outage
+        if not outage["votes"]:
+            return None
         votes = outage["votes"]
         observed = max(set(votes), key=votes.count)
+        kept = outage.get("kept")
+        # ``claimed`` is None when Pramana said "cannot tell" for the whole outage: such checks
+        # only count on the scoreboard (they are not listed as confirmed or corrected).
         return {
             "t": t,
             "state": spec.key,
@@ -397,9 +413,26 @@ class SceneEngine:
             "claimed": outage["value"],
             "claimed_status": outage["status"],
             "observed": observed,
-            "confirmed": outage["value"] == observed,
+            "confirmed": outage["value"] == observed if outage["value"] is not None else None,
             "outage_s": round(back - outage["started"], 2),
+            "kept": kept,
+            "kept_right": kept == observed if kept is not None else None,
         }
+
+    def _score(self, check: dict) -> None:
+        mine = self.scoreboard["pramana"]
+        if check["claimed"] is None:
+            mine["cannot_tell"] += 1
+        else:
+            mine["right" if check["confirmed"] else "wrong"] += 1
+        if check["kept_right"] is not None:
+            self.scoreboard["last_reading"]["right" if check["kept_right"] else "wrong"] += 1
+        if check["kept_right"] is False:
+            changed = self.scoreboard["changed"]
+            if check["claimed"] is None:
+                changed["cannot_tell"] += 1
+            else:
+                changed["caught" if check["confirmed"] else "missed"] += 1
 
     def reliability(self, t: float | None = None) -> dict[str, dict]:
         """How much each sensor's evidence counts now: its health weight times the trust that
@@ -417,6 +450,7 @@ class SceneEngine:
             "facts": [self.facts[s.key].to_dict() for s in STATES if s.key in self.facts],
             "revalidations": list(self.revalidations)[-6:],
             "reliability": self.reliability(),
+            "scoreboard": {k: dict(v) for k, v in self.scoreboard.items()},
         }
 
 

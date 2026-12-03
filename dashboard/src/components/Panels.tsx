@@ -1,6 +1,6 @@
 import { CheckIcon, CrossIcon } from "../icons";
 import { HEALTH_LABEL, fixed, reasonText, valueLabel } from "../labels";
-import type { Audio, Fact, Health, Motion, PhoneInfo, Revalidation, Vision } from "../types";
+import type { Audio, Fact, Health, Motion, PhoneInfo, Revalidation, Scoreboard, Vision } from "../types";
 import { InferredScene } from "./InferredScene";
 
 const SOUND_GROUPS = ["speech", "typing", "clicking", "footsteps", "door", "knock", "phone_ring", "music", "noise", "silence"];
@@ -201,15 +201,45 @@ export function PhonePanel({ phone }: { phone: PhoneInfo | null }) {
   );
 }
 
-export function Revalidations({ items }: { items: Revalidation[] }) {
-  if (!items.length) return null;
-  const recent = [...items].reverse().slice(0, 5);
+const Q = (s: string) => `\u201c${s}\u201d`;
+
+/** Right, wrong and "cannot tell" as one small bar, with the counts beside it. */
+function Tally({ label, right, wrong, unsure, mine }: { label: string; right: number; wrong: number; unsure?: number; mine?: boolean }) {
+  const total = right + wrong + (unsure ?? 0);
+  const part = (n: number) => `${total ? (n / total) * 100 : 0}%`;
+  return (
+    <div className={`tally${mine ? " mine" : ""}`}>
+      <span className="tally-label">{label}</span>
+      <span className="tally-bar" aria-hidden="true">
+        <i className="right" style={{ width: part(right) }} />
+        <i className="wrong" style={{ width: part(wrong) }} />
+        {unsure ? <i className="unsure" style={{ width: part(unsure) }} /> : null}
+      </span>
+      <span className="tally-count mono">
+        {right}/{right + wrong} right{unsure ? ` · ${unsure} cannot tell` : ""}
+      </span>
+    </div>
+  );
+}
+
+export function Revalidations({ items, scoreboard }: { items: Revalidation[]; scoreboard?: Scoreboard }) {
+  const mine = scoreboard?.pramana;
+  const kept = scoreboard?.last_reading;
+  const checks = mine ? mine.right + mine.wrong + mine.cannot_tell : 0;
+  if (!items.length && !checks) return null;
+  const recent = [...items].reverse().slice(0, 4);
   return (
     <section className="card checks">
       <header className="block-head">
         <h2>Checked after recovery</h2>
         <span className="muted">what a returning sensor found</span>
       </header>
+      {mine && kept && checks > 0 && (
+        <div className="scoreboard" title="Each time a failed sensor came back, what Pramana believed during the outage was compared with what the sensor saw again. The same check is applied to a system that keeps the failed sensor's last reading.">
+          <Tally label="Pramana" right={mine.right} wrong={mine.wrong} unsure={mine.cannot_tell} mine />
+          <Tally label="Keeping the last reading" right={kept.right} wrong={kept.wrong} />
+        </div>
+      )}
       <ul>
         {recent.map((r) => (
           <li key={`${r.state}-${r.t}`} className={r.confirmed ? "confirmed" : "contradicted"}>
@@ -218,8 +248,14 @@ export function Revalidations({ items }: { items: Revalidation[] }) {
               <b>{r.title}</b> {r.confirmed ? "confirmed" : "corrected"}
               <span className="muted">
                 {" "}
-                {r.claimed_status} “{valueLabel(r.state, r.claimed)}”{r.confirmed ? "" : `, observed “${valueLabel(r.state, r.observed)}”`}
+                {r.claimed_status} {Q(valueLabel(r.state, r.claimed))}
+                {r.confirmed ? "" : `, observed ${Q(valueLabel(r.state, r.observed))}`}
               </span>
+              {r.kept != null && r.kept !== r.claimed && (
+                <span className={`kept ${r.kept_right ? "right" : "wrong"}`}>
+                  The last reading said {Q(valueLabel(r.state, r.kept))}: {r.kept_right ? "right" : "wrong"}
+                </span>
+              )}
             </span>
             <span className="mono muted">{fixed(r.outage_s, 0)} s out</span>
           </li>

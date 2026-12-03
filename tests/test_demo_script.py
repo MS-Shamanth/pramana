@@ -29,7 +29,7 @@ def play_demo():
                 {k: (f.status, f.value) for k, f in engine.facts.items()}
             )
             t = round(t + 0.5, 6)
-    return by_step, revalidations
+    return by_step, revalidations, engine.scoreboard
 
 
 def test_protocol_steps_are_valid():
@@ -42,7 +42,7 @@ def test_protocol_steps_are_valid():
 
 
 def test_demo_story():
-    by_step, revalidations = play_demo()
+    by_step, revalidations, _ = play_demo()
     camera_off = by_step["demo_camera_off"][4:]  # after a couple of seconds
     assert all(s["typing"][0] == "inferred" and s["at_desk"] == ("inferred", "yes")
                for s in camera_off)  # fmt: skip
@@ -65,3 +65,19 @@ def test_demo_story():
 
     phone_off = by_step["demo_phone_off"][4:]
     assert all(s["movement"] == ("observed", "still") for s in phone_off)  # the camera sees it
+
+
+def test_scoreboard_counts_both_sides_of_every_check():
+    """The recovery scoreboard: Pramana's claims and the last reading, checked the same way."""
+    _, revalidations, board = play_demo()
+    checks = [r for _, r in revalidations]
+    mine = board["pramana"]
+    assert mine["right"] == sum(r["confirmed"] for r in checks)
+    assert mine["wrong"] == sum(not r["confirmed"] for r in checks)
+    # while the camera was off you walked away: the camera's last reading ("at the desk") was
+    # wrong, and Pramana's inference from the phone ("away") was right
+    walk = next(r for _, r in revalidations if r["state"] == "at_desk")
+    assert walk["kept"] == "yes" and walk["kept_right"] is False and walk["confirmed"]
+    assert board["changed"]["caught"] >= 1
+    total = board["last_reading"]["right"] + board["last_reading"]["wrong"]
+    assert total == mine["right"] + mine["wrong"] + mine["cannot_tell"]

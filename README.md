@@ -32,7 +32,7 @@ Phone ───► motion features ─┘   (OK/DEGRADED/FAILED) scene engine �
 
 - **Sensor health** checks every stream for blockage, darkness, freezing, blur, noise, silence, clipping, disconnection and delay, and says why.
 - **The scene engine** gives each sensor its own evidence model, weights it by health, and carries beliefs forward with a hidden-Markov filter whose memory fades at the pace each state really changes. A fact is *observed* only while a healthy sensor that measures it directly supports it.
-- **Revalidation:** when a failed sensor returns, Pramana checks what it inferred during the outage against what the sensor now reports.
+- **Revalidation:** when a failed sensor returns, Pramana checks what it inferred during the outage against what the sensor now reports. A scoreboard keeps count of these checks, for Pramana and for a system that keeps the failed sensor's last reading. **Random failures** (in the sidebar) fails one sensor at a time in a random way, for demos.
 - **Ask Pramana:** type or say a question ("Can you see me?"). Whisper (`small.en`) turns speech into text and Gemma 4 (`e2b`, through Ollama) answers, both on the laptop, using only the current facts. A checker blocks answers that claim to see, hear or feel something no healthy sensor observed; without the language model, answers come from the facts' own statements.
 - **Notifications:** sensor failures, recoveries, facts that became inferred or unknown, and recovery checks appear as short notifications in the corner, without sound.
 - **Spoken answers:** Ask Pramana says its answer aloud (switch it off with **Voice** in the Ask panel). With an ElevenLabs API key it uses an ElevenLabs voice, otherwise the browser's own voice. Only the answer's text is sent to ElevenLabs.

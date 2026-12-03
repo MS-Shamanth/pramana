@@ -4,7 +4,7 @@ import { FactCard } from "./components/FactCard";
 import { CameraView, MotionPanel, PhonePanel, Revalidations, SoundPanel } from "./components/Panels";
 import { ReplayBar } from "./components/ReplayBar";
 import { Results } from "./components/Results";
-import { SensorPanel } from "./components/Sensors";
+import { ChaosToggle, SensorPanel } from "./components/Sensors";
 import { Timeline } from "./components/Timeline";
 import { ArrowIcon, CheckIcon, CrossIcon, LogoMark, StatusMark } from "./icons";
 import { STATUS_HELP, STATUS_LABEL, seconds } from "./labels";
@@ -189,7 +189,7 @@ function Dashboard({
         <div className="rise" style={{ "--i": 1 } as React.CSSProperties}>
           <CameraView health={snapshot.health.camera} vision={snapshot.vision} facts={facts} replay={replay} />
         </div>
-        <Revalidations items={snapshot.scene?.revalidations ?? []} />
+        <Revalidations items={snapshot.scene?.revalidations ?? []} scoreboard={snapshot.scene?.scoreboard} />
         <div className="rise" style={{ "--i": 2 } as React.CSSProperties}>
           <Ask assistant={snapshot.assistant} voice={snapshot.voice} tts={snapshot.tts} offline={replay ? () => latest.current : undefined} />
         </div>
@@ -206,6 +206,7 @@ function Sidebar({ snapshot, replay }: { snapshot: Snapshot | null; replay: bool
       <nav className="side-section" aria-label="Sensors">
         <h3>Sensors</h3>
         {snapshot ? <SensorPanel snapshot={snapshot} readOnly={replay} /> : <p className="muted">Connecting</p>}
+          {snapshot && !replay && <ChaosToggle snapshot={snapshot} />}
       </nav>
       {!replay && snapshot?.phone && (
         <section className="side-section">

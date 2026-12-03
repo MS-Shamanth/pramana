@@ -12,6 +12,7 @@ interface ReplayFrame {
   facts: Fact[];
   revalidations: Revalidation[];
   reliability?: Snapshot["scene"]["reliability"];
+  scoreboard?: Snapshot["scene"]["scoreboard"];
   vision: Vision | null;
   audio: Omit<Audio, "t"> | null;
   motion: Omit<Motion, "t"> | null;
@@ -56,7 +57,7 @@ function toSnapshot(frame: ReplayFrame): Snapshot {
     vision: frame.vision ? { ...frame.vision, latency_ms: null } : null,
     audio: frame.audio ? { t: frame.t, ...frame.audio } : null,
     motion: frame.motion ? ({ t: frame.t, ...frame.motion } as Motion) : null,
-    scene: { facts: frame.facts, revalidations: frame.revalidations, models: "starting", reliability: frame.reliability },
+    scene: { facts: frame.facts, revalidations: frame.revalidations, models: "starting", reliability: frame.reliability, scoreboard: frame.scoreboard },
     failures: frame.failures,
     failure_kinds: FAILURE_KINDS,
     phone: null,
