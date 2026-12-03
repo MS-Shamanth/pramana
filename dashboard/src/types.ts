@@ -19,6 +19,7 @@ export interface EvidenceItem {
   weight: number; // how much it counts now: sensor health x trust x the new share of its window
   strength: number; // weighted log-likelihood ratio between the values
   supports?: boolean; // points to the fact's current value (false: the other way)
+  ll?: number[]; // weighted log-likelihood per value, in the order of Fact.probabilities
 }
 
 export interface Fact {
@@ -135,5 +136,12 @@ export interface Assistant {
 export interface HistoryPoint {
   t: number;
   health: Record<Sensor, HealthStatus>;
-  facts: Record<string, { status: FactStatus; value: string; p: number }>;
+  facts: Record<string, TracePoint>;
+}
+export interface TracePoint {
+  status: FactStatus;
+  value: string;
+  p: number;
+  pv?: Record<string, number>; // probability of every value
+  ev?: [Sensor, number[]][]; // each sensor's weighted log-likelihood per value
 }

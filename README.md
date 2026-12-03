@@ -16,6 +16,10 @@ Built for SNH'26 (SpectoV National Hackathon), AI track, problem statement **SNH
 
 *The camera has failed and the user walked away while it was off. Pramana infers "Away from the desk" from the phone's walking rhythm and labels it **inferred** (dashed rule); "Someone else" can only be **remembered** (dotted rule). The camera panel shows a dashed sketch of what Pramana believes the camera would see, here an empty chair, labelled as an inferred view and never as an image. Ten seconds later the camera returns and confirms the inference ([screenshot](docs/screenshots/replay-3-camera-back.png)). From the demo replay, which uses synthetic inputs.*
 
+**Select any fact to see how Pramana came to know it:** how sure it was over the last two minutes (the line drawn solid, dashed or dotted for observed, inferred or remembered), what each sensor's evidence said for or against it, when sensors failed, and each change with its cause.
+
+![The history of "Not typing": the probability line changes style as the way of knowing changes, with each sensor's evidence for and against it below, and the moments the fact changed](docs/screenshots/replay-6-fact-history.png)
+
 ## How it works
 
 ```text

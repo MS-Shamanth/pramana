@@ -99,6 +99,13 @@ class Fact:
             "src": [e["sensor"] for e in self.evidence],
         }
 
+    def trace(self) -> dict:
+        """What the dashboard's history of this fact needs from one step."""
+        return {
+            "pv": {k: round(v, 3) for k, v in self.probabilities.items()},
+            "ev": [[e["sensor"], e["ll"]] for e in self.evidence],
+        }
+
 
 def transition_matrix(spec: StateSpec, dt: float) -> np.ndarray:
     """Per-step transition probabilities from mean dwell times.
@@ -214,6 +221,9 @@ class SceneEngine:
         self.next_t = self.dt
         self.facts: dict[str, Fact] = {}
         self.revalidations: deque[dict] = deque(maxlen=20)
+        # The latest steps' probabilities and evidence (for the dashboard's fact history; not
+        # part of the recorded scene records, which stay compact).
+        self.details: deque[tuple[float, dict]] = deque(maxlen=16)
         self._health: dict[str, Status] = {}
         self._recovered_at: dict[str, float] = {}
         self._last_t = 0.0
@@ -281,6 +291,7 @@ class SceneEngine:
             self.facts[spec.key] = fact
         facts = {k: f.compact() for k, f in self.facts.items()}
         records.insert(0, {"k": "s", "t": t, "facts": facts})
+        self.details.append((t, {k: f.trace() for k, f in self.facts.items()}))
         return records
 
     def _fact(
@@ -299,7 +310,10 @@ class SceneEngine:
         evidence = [
             {"sensor": c.sensor, "text": c.text, "weight": round(c.weight, 2),
              "strength": round(c.strength, 2),
-             "supports": bool(int(np.argmax(c.loglik)) == top)}  # for or against the value
+             "supports": bool(int(np.argmax(c.loglik)) == top),  # for or against the value
+             # weighted log-likelihood per value (0 for the value it favours most), so the
+             # dashboard can show how this evidence bore on any value, not just the current one
+             "ll": [round(float(x), 3) for x in c.weight * (c.loglik - c.loglik.max())]}
             for c in sorted(used, key=lambda c: -c.strength)
         ]  # fmt: skip
         statement = self._statement(

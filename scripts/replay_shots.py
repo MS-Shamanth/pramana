@@ -18,14 +18,16 @@ MOMENTS = {
     "replay-3-camera-back": 70,
     "replay-4-microphone-failed": 105,
     "replay-5-phone-failed": 135,
+    "replay-6-fact-history": (150, "typing"),  # one fact's history opened
 }
 
 
 def main() -> None:
     base = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, t in MOMENTS.items():
-        url = f"{base}/?replay=demo&t={t}&paused=1"
+    for name, moment in MOMENTS.items():
+        t, fact = moment if isinstance(moment, tuple) else (moment, None)
+        url = f"{base}/?replay=demo&t={t}&paused=1" + (f"&open={fact}" if fact else "")
         subprocess.run([sys.executable, str(SHOT), url, str(OUT / f"{name}.png"), "1600", "1500"],
                        check=False, timeout=120)  # fmt: skip
 

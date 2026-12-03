@@ -20,7 +20,7 @@ export function useLive() {
       if (last && s.t < last.t - 1) points.length = 0; // a recording restarted the timeline
       if (last && s.t - last.t < 0.45) return;
       const facts: HistoryPoint["facts"] = {};
-      for (const f of s.scene?.facts ?? []) facts[f.key] = { status: f.status, value: f.value, p: f.probability };
+      for (const f of s.scene?.facts ?? []) facts[f.key] = { status: f.status, value: f.value, p: f.probability, pv: f.probabilities, ev: f.evidence.map((e) => [e.sensor, e.ll ?? []]) };
       points.push({
         t: s.t,
         health: { camera: s.health.camera.status, microphone: s.health.microphone.status, phone: s.health.phone.status },

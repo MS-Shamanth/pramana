@@ -151,3 +151,20 @@ def test_phone_on_the_table_gives_no_motion_evidence():
         phone={"movement": "still", "carried": False})  # fmt: skip
     assert engine.facts["movement"].status in ("remembered", "unknown")
     assert not engine.facts["movement"].evidence
+
+
+def test_fact_history_detail_shows_how_each_sensor_bore_on_each_value():
+    """The dashboard's fact history: every value's probability and each sensor's evidence."""
+    engine = SceneEngine()
+    run(engine, 5, health={"camera": FAIL, "microphone": OK, "phone": OK},
+        audio={}, phone={"movement": "walking"})  # fmt: skip
+    t, detail = engine.details[-1]
+    desk = detail["at_desk"]
+    assert set(desk["pv"]) == {"yes", "no"} and abs(sum(desk["pv"].values()) - 1) < 0.01
+    ev = dict(desk["ev"])
+    assert "camera" not in ev  # failed: no evidence
+    # walking is evidence against "at the desk": 0 for the favoured value "no", below 0 for "yes"
+    yes, no = ev["phone"]
+    assert no == 0 and yes < 0
+    # the recorded scene record stays compact
+    assert "pv" not in engine.facts["at_desk"].compact()

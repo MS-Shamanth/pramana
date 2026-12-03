@@ -164,15 +164,22 @@ class Pipeline:
 
         with self._scene_lock:
             records = self.scene.maybe_update(t, health_at)
+            details = dict(self.scene.details)
             for record in records:
                 if record["k"] == "s":
                     statuses = health_at(record["t"])
+                    detail = details.get(record["t"], {})
                     self.history.append(
                         {
                             "t": record["t"],
                             "health": {s: st.name for s, st in statuses.items()},
                             "facts": {
-                                k: {"status": f["st"], "value": f["v"], "p": f["p"]}
+                                k: {
+                                    "status": f["st"],
+                                    "value": f["v"],
+                                    "p": f["p"],
+                                    **detail.get(k, {}),
+                                }  # fmt: skip
                                 for k, f in record["facts"].items()
                             },
                         }

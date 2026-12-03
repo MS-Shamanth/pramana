@@ -69,7 +69,7 @@ function toSnapshot(frame: ReplayFrame): Snapshot {
 
 function toPoint(frame: ReplayFrame): HistoryPoint {
   const facts: HistoryPoint["facts"] = {};
-  for (const f of frame.facts) facts[f.key] = { status: f.status, value: f.value, p: f.probability };
+  for (const f of frame.facts) facts[f.key] = { status: f.status, value: f.value, p: f.probability, pv: f.probabilities, ev: f.evidence.map((e) => [e.sensor, e.ll ?? []]) };
   return {
     t: frame.t,
     health: { camera: frame.health.camera.status, microphone: frame.health.microphone.status, phone: frame.health.phone.status },

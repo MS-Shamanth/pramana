@@ -1,7 +1,8 @@
 import { SensorIcon, StatusMark } from "../icons";
 import { SENSOR_LABEL, STATUS_HELP, STATUS_LABEL, seconds, valueLabel } from "../labels";
 import { useChanged, useTween } from "../motion";
-import type { Fact } from "../types";
+import type { Fact, HistoryPoint } from "../types";
+import { FactTrace } from "./FactTrace";
 
 /** Probability with its interval: a hairline track, the interval as a band, a tick for the value. */
 function Probability({ fact }: { fact: Fact }) {
@@ -23,7 +24,19 @@ function Probability({ fact }: { fact: Fact }) {
 }
 
 /** One fact as a row of the ledger: how it is known, what it is, why, and how sure. */
-export function FactCard({ fact, now }: { fact: Fact; now: number }) {
+export function FactCard({
+  fact,
+  now,
+  history,
+  open,
+  onToggle,
+}: {
+  fact: Fact;
+  now: number;
+  history: HistoryPoint[];
+  open: boolean;
+  onToggle: () => void;
+}) {
   const changed = useChanged(`${fact.status}|${fact.value}`);
   const unknown = fact.status === "unknown";
   const age =
@@ -31,7 +44,20 @@ export function FactCard({ fact, now }: { fact: Fact; now: number }) {
       ? `last observed ${seconds(now - fact.last_observed)} ago`
       : `${STATUS_LABEL[fact.status].toLowerCase()} for ${seconds(now - fact.since)}`;
   return (
-    <article className={`fact ${fact.status}${changed ? " changed" : ""}`}>
+    <article
+      className={`fact ${fact.status}${changed ? " changed" : ""}${open ? " open" : ""}`}
+      role="button"
+      tabIndex={0}
+      aria-expanded={open}
+      title={open ? undefined : "Show how Pramana came to know this"}
+      onClick={onToggle}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onToggle();
+        }
+      }}
+    >
       <div className="fact-what">
         <span className="fact-title">{fact.title}</span>
         <span className="fact-value" key={`${fact.value}-${unknown}`}>
@@ -74,6 +100,7 @@ export function FactCard({ fact, now }: { fact: Fact; now: number }) {
         <Probability fact={fact} />
         <span className="fact-age">{age}</span>
       </div>
+      {open && <FactTrace fact={fact} history={history} now={now} />}
     </article>
   );
 }

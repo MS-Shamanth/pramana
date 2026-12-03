@@ -139,6 +139,8 @@ function Dashboard({
   const facts = snapshot.scene?.facts ?? [];
   const latest = useRef(snapshot);
   latest.current = snapshot;
+  // ?open=<fact key> opens one fact's history (for screenshots and the demo video)
+  const [open, setOpen] = useState<string | null>(() => new URLSearchParams(location.search).get("open"));
   const counts = STATUSES.map((s) => [s, facts.filter((f) => f.status === s).length] as const).filter(([, n]) => n);
   return (
     <div className="content">
@@ -147,6 +149,7 @@ function Dashboard({
         <section className="card ledger rise" style={{ "--i": 0 } as React.CSSProperties}>
           <header className="block-head">
             <h2>What Pramana knows</h2>
+            <span className="muted ledger-hint">Select a fact for its history</span>
             <span className="muted">
               {counts.map(([s, n], i) => (
                 <span key={s}>
@@ -158,7 +161,14 @@ function Dashboard({
           </header>
           <div className="facts">
             {facts.map((f) => (
-              <FactCard key={f.key} fact={f} now={snapshot.t} />
+              <FactCard
+                key={f.key}
+                fact={f}
+                now={snapshot.t}
+                history={history}
+                open={open === f.key}
+                onToggle={() => setOpen((k) => (k === f.key ? null : f.key))}
+              />
             ))}
           </div>
         </section>
