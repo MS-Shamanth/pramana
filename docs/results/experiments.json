@@ -1,0 +1,4037 @@
+{
+ "sessions": [
+  "20261203-194608-s2",
+  "20261203-195207-s3"
+ ],
+ "train_only": [
+  "20261201-210819-s1"
+ ],
+ "folds": [
+  {
+   "session": "20261203-194608-s2",
+   "conditions": {
+    "normal": {
+     "window": null,
+     "methods": {
+      "pramana": {
+       "at_desk": {
+        "n": 640,
+        "accuracy": 0.9859375,
+        "balanced_accuracy": 0.9615878725590956,
+        "macro_f1": 0.9686913982878108,
+        "brier": 0.023498082161428284,
+        "ece": 0.01061864719501373,
+        "confident_wrong": 0.0109375,
+        "coverage": 0.9984375,
+        "accuracy_when_decided": 0.9874804381846636,
+        "statuses": {
+         "inferred": 37,
+         "observed": 602,
+         "unknown": 1
+        }
+       },
+       "typing": {
+        "n": 640,
+        "accuracy": 0.8765625,
+        "balanced_accuracy": 0.8770791749833666,
+        "macro_f1": 0.8764753451531965,
+        "brier": 0.16331029226288157,
+        "ece": 0.027202036264144403,
+        "confident_wrong": 0.0390625,
+        "coverage": 0.878125,
+        "accuracy_when_decided": 0.9288256227758007,
+        "statuses": {
+         "inferred": 17,
+         "observed": 540,
+         "remembered": 5,
+         "unknown": 78
+        }
+       },
+       "speaking": {
+        "n": 640,
+        "accuracy": 0.95,
+        "balanced_accuracy": 0.875,
+        "macro_f1": 0.9134199134199135,
+        "brier": 0.08494212514187267,
+        "ece": 0.017318224791288264,
+        "confident_wrong": 0.03125,
+        "coverage": 0.9515625,
+        "accuracy_when_decided": 0.9655172413793104,
+        "statuses": {
+         "observed": 609,
+         "unknown": 31
+        }
+       },
+       "movement": {
+        "n": 640,
+        "accuracy": 0.95625,
+        "balanced_accuracy": 0.9031526199494949,
+        "macro_f1": 0.8901194636032234,
+        "brier": 0.07174698576598952,
+        "ece": 0.027271157829037773,
+        "confident_wrong": 0.0328125,
+        "coverage": 0.9921875,
+        "accuracy_when_decided": 0.9622047244094488,
+        "statuses": {
+         "observed": 635,
+         "unknown": 5
+        }
+       },
+       "other_person": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 1.0128654035316853e-05,
+        "ece": 0.0021516404983568105,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "observed": 603,
+         "remembered": 37
+        }
+       },
+       "door": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 1.7341730476872152e-05,
+        "ece": 0.002942085636730929,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "observed": 640
+        }
+       }
+      },
+      "last_observation": {
+       "at_desk": {
+        "n": 640,
+        "accuracy": 0.984375,
+        "balanced_accuracy": 0.945529290853032,
+        "macro_f1": 0.9642857142857143,
+        "brier": 0.07469753130159307,
+        "ece": 0.10747132994511907,
+        "confident_wrong": 0.0015625
+       },
+       "typing": {
+        "n": 640,
+        "accuracy": 0.825,
+        "balanced_accuracy": 0.8194591209737387,
+        "macro_f1": 0.8202535708554004,
+        "brier": 0.27720544542858755,
+        "ece": 0.11192706551259919,
+        "confident_wrong": 0.0046875
+       },
+       "speaking": {
+        "n": 640,
+        "accuracy": 0.940625,
+        "balanced_accuracy": 0.8544921875,
+        "macro_f1": 0.8957118353344768,
+        "brier": 0.09530521523631638,
+        "ece": 0.037347474685304166,
+        "confident_wrong": 0.0296875
+       },
+       "movement": {
+        "n": 640,
+        "accuracy": 0.921875,
+        "balanced_accuracy": 0.7523674242424242,
+        "macro_f1": 0.7959728315621851,
+        "brier": 0.14169774504029387,
+        "ece": 0.08160977226685615,
+        "confident_wrong": 0.0046875
+       },
+       "other_person": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.00032393180347157563,
+        "ece": 0.006943612901821772,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 3.323115830632593e-05,
+        "ece": 0.0037640823976534676,
+        "confident_wrong": 0.0
+       }
+      },
+      "equal_weight": {
+       "at_desk": {
+        "n": 640,
+        "accuracy": 0.984375,
+        "balanced_accuracy": 0.945529290853032,
+        "macro_f1": 0.9642857142857143,
+        "brier": 0.07469753130159307,
+        "ece": 0.10747132994511907,
+        "confident_wrong": 0.0015625
+       },
+       "typing": {
+        "n": 640,
+        "accuracy": 0.825,
+        "balanced_accuracy": 0.8194591209737387,
+        "macro_f1": 0.8202535708554004,
+        "brier": 0.27720544542858755,
+        "ece": 0.11192706551259919,
+        "confident_wrong": 0.0046875
+       },
+       "speaking": {
+        "n": 640,
+        "accuracy": 0.940625,
+        "balanced_accuracy": 0.8544921875,
+        "macro_f1": 0.8957118353344768,
+        "brier": 0.09530521523631638,
+        "ece": 0.037347474685304166,
+        "confident_wrong": 0.0296875
+       },
+       "movement": {
+        "n": 640,
+        "accuracy": 0.921875,
+        "balanced_accuracy": 0.7523674242424242,
+        "macro_f1": 0.7959728315621851,
+        "brier": 0.14169774504029387,
+        "ece": 0.08160977226685615,
+        "confident_wrong": 0.0046875
+       },
+       "other_person": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.00032393180347157563,
+        "ece": 0.006943612901821772,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 3.323115830632593e-05,
+        "ece": 0.0037640823976534676,
+        "confident_wrong": 0.0
+       }
+      },
+      "full_input": {
+       "at_desk": {
+        "n": 640,
+        "accuracy": 0.9828125,
+        "balanced_accuracy": 0.9749486125385406,
+        "macro_f1": 0.9632397094683856,
+        "brier": 0.03568812160880961,
+        "ece": 0.02026629416396396,
+        "confident_wrong": 0.0140625
+       },
+       "typing": {
+        "n": 640,
+        "accuracy": 0.8546875,
+        "balanced_accuracy": 0.8537924151696608,
+        "macro_f1": 0.8542001954775605,
+        "brier": 0.23099893380585437,
+        "ece": 0.03414573286575763,
+        "confident_wrong": 0.0609375
+       },
+       "speaking": {
+        "n": 640,
+        "accuracy": 0.965625,
+        "balanced_accuracy": 0.9228515625,
+        "macro_f1": 0.9435897435897436,
+        "brier": 0.07840060284592841,
+        "ece": 0.035125149527724324,
+        "confident_wrong": 0.0296875
+       },
+       "movement": {
+        "n": 640,
+        "accuracy": 0.9671875,
+        "balanced_accuracy": 0.8794304653679653,
+        "macro_f1": 0.901200986217304,
+        "brier": 0.061217739406958585,
+        "ece": 0.00894814221456567,
+        "confident_wrong": 0.021875
+       },
+       "other_person": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0050000000000000044,
+        "ece": 0.050000000000000044,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.00020000000000000015,
+        "ece": 0.010000000000000009,
+        "confident_wrong": 0.0
+       }
+      }
+     },
+     "status_errors": 0
+    },
+    "camera_failure": {
+     "window": [
+      53.300686340001086,
+      300.3598110600027
+     ],
+     "methods": {
+      "pramana": {
+       "at_desk": {
+        "n": 448,
+        "accuracy": 0.9732142857142857,
+        "balanced_accuracy": 0.9514652014652014,
+        "macro_f1": 0.9556362436045551,
+        "brier": 0.04491547342191006,
+        "ece": 0.018873558228814365,
+        "confident_wrong": 0.022321428571428572,
+        "coverage": 1.0,
+        "accuracy_when_decided": 0.9732142857142857,
+        "statuses": {
+         "inferred": 448
+        }
+       },
+       "typing": {
+        "n": 448,
+        "accuracy": 0.9241071428571429,
+        "balanced_accuracy": 0.9279661016949152,
+        "macro_f1": 0.9240693106817411,
+        "brier": 0.12312477676082921,
+        "ece": 0.05662353709836607,
+        "confident_wrong": 0.03125,
+        "coverage": 0.9285714285714286,
+        "accuracy_when_decided": 0.9399038461538461,
+        "statuses": {
+         "inferred": 415,
+         "remembered": 1,
+         "unknown": 32
+        }
+       },
+       "speaking": {
+        "n": 448,
+        "accuracy": 0.9285714285714286,
+        "balanced_accuracy": 0.875,
+        "macro_f1": 0.9047619047619047,
+        "brier": 0.11989196593033272,
+        "ece": 0.01615677442698131,
+        "confident_wrong": 0.044642857142857144,
+        "coverage": 0.9308035714285714,
+        "accuracy_when_decided": 0.9496402877697842,
+        "statuses": {
+         "observed": 417,
+         "unknown": 31
+        }
+       },
+       "movement": {
+        "n": 448,
+        "accuracy": 0.9821428571428571,
+        "balanced_accuracy": 0.9661172161172161,
+        "macro_f1": 0.9724648249117516,
+        "brier": 0.03128946819081778,
+        "ece": 0.01198865473815219,
+        "confident_wrong": 0.011160714285714286,
+        "coverage": 0.9888392857142857,
+        "accuracy_when_decided": 0.9864559819413092,
+        "statuses": {
+         "observed": 443,
+         "unknown": 5
+        }
+       },
+       "other_person": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.004271548409413486,
+        "ece": 0.04559074592401302,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "remembered": 448
+        }
+       },
+       "door": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 1.7377063134749476e-05,
+        "ece": 0.0029441351309281716,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "observed": 448
+        }
+       }
+      },
+      "last_observation": {
+       "at_desk": {
+        "n": 448,
+        "accuracy": 0.8415178571428571,
+        "balanced_accuracy": 0.581959706959707,
+        "macro_f1": 0.5968721087918076,
+        "brier": 0.14364042496074414,
+        "ece": 0.10941722428632444,
+        "confident_wrong": 0.004464285714285714
+       },
+       "typing": {
+        "n": 448,
+        "accuracy": 0.8169642857142857,
+        "balanced_accuracy": 0.8250719539494723,
+        "macro_f1": 0.8148387096774194,
+        "brier": 0.30066257642449196,
+        "ece": 0.12739438173718795,
+        "confident_wrong": 0.0
+       },
+       "speaking": {
+        "n": 448,
+        "accuracy": 0.9174107142857143,
+        "balanced_accuracy": 0.85546875,
+        "macro_f1": 0.8881986739779986,
+        "brier": 0.13376596027902815,
+        "ece": 0.06197551639420988,
+        "confident_wrong": 0.04241071428571429
+       },
+       "movement": {
+        "n": 448,
+        "accuracy": 0.8147321428571429,
+        "balanced_accuracy": 0.5105311355311355,
+        "macro_f1": 0.47169060710682975,
+        "brier": 0.16009784083794767,
+        "ece": 0.1288895330603104,
+        "confident_wrong": 0.0
+       },
+       "other_person": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.00044689877097090164,
+        "ece": 0.008075870416130893,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 3.5724859718428e-05,
+        "ece": 0.0037906048144105142,
+        "confident_wrong": 0.0
+       }
+      },
+      "equal_weight": {
+       "at_desk": {
+        "n": 448,
+        "accuracy": 0.9799107142857143,
+        "balanced_accuracy": 0.9601648351648352,
+        "macro_f1": 0.9665713219748787,
+        "brier": 0.08942026391341888,
+        "ece": 0.11222095426020272,
+        "confident_wrong": 0.002232142857142857
+       },
+       "typing": {
+        "n": 448,
+        "accuracy": 0.8303571428571429,
+        "balanced_accuracy": 0.837783818356252,
+        "macro_f1": 0.8288529204785362,
+        "brier": 0.24450490230048455,
+        "ece": 0.019690385675167333,
+        "confident_wrong": 0.0625
+       },
+       "speaking": {
+        "n": 448,
+        "accuracy": 0.9174107142857143,
+        "balanced_accuracy": 0.85546875,
+        "macro_f1": 0.8881986739779986,
+        "brier": 0.13376596027902815,
+        "ece": 0.06197551639420988,
+        "confident_wrong": 0.04241071428571429
+       },
+       "movement": {
+        "n": 448,
+        "accuracy": 0.9665178571428571,
+        "balanced_accuracy": 0.9290293040293041,
+        "macro_f1": 0.9473823328785811,
+        "brier": 0.10678693477300347,
+        "ece": 0.115505620801782,
+        "confident_wrong": 0.0
+       },
+       "other_person": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0050000000000000044,
+        "ece": 0.050000000000000155,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 3.5724859718428e-05,
+        "ece": 0.0037906048144105142,
+        "confident_wrong": 0.0
+       }
+      },
+      "full_input": {
+       "at_desk": {
+        "n": 448,
+        "accuracy": 0.8125,
+        "balanced_accuracy": 0.5,
+        "macro_f1": 0.4482758620689655,
+        "brier": 0.36071847934427675,
+        "ece": 0.18006893501120705,
+        "confident_wrong": 0.1875
+       },
+       "typing": {
+        "n": 448,
+        "accuracy": 0.8638392857142857,
+        "balanced_accuracy": 0.8700431723696833,
+        "macro_f1": 0.863184191686317,
+        "brier": 0.20858995117329474,
+        "ece": 0.02135547406297598,
+        "confident_wrong": 0.060267857142857144
+       },
+       "speaking": {
+        "n": 448,
+        "accuracy": 0.953125,
+        "balanced_accuracy": 0.91796875,
+        "macro_f1": 0.9394341262432806,
+        "brier": 0.10872282799233617,
+        "ece": 0.060548044350834024,
+        "confident_wrong": 0.04241071428571429
+       },
+       "movement": {
+        "n": 448,
+        "accuracy": 0.8080357142857143,
+        "balanced_accuracy": 0.49725274725274726,
+        "macro_f1": 0.4519350811485643,
+        "brier": 0.35532533187054594,
+        "ece": 0.12152292235619688,
+        "confident_wrong": 0.14732142857142858
+       },
+       "other_person": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0050000000000000044,
+        "ece": 0.050000000000000155,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.00020000000000000012,
+        "ece": 0.009999999999999898,
+        "confident_wrong": 0.0
+       }
+      }
+     },
+     "status_errors": 0,
+     "recovery": {
+      "at_desk": {
+       "n": 28,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 1.0776514580913436e-05,
+       "ece": 0.0022428277406287833,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 28
+       }
+      },
+      "typing": {
+       "n": 28,
+       "accuracy": 0.8214285714285714,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.31805152325980435,
+       "ece": 0.16394426380423546,
+       "confident_wrong": 0.14285714285714285,
+       "coverage": 0.8214285714285714,
+       "accuracy_when_decided": 0.8260869565217391,
+       "statuses": {
+        "observed": 23,
+        "unknown": 5
+       }
+      },
+      "speaking": {
+       "n": 28,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.0029592623775309634,
+       "ece": 0.0382450752173259,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 28
+       }
+      },
+      "movement": {
+       "n": 28,
+       "accuracy": 0.7857142857142857,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.30969265794945827,
+       "ece": 0.1736575249515041,
+       "confident_wrong": 0.14285714285714285,
+       "coverage": 0.9285714285714286,
+       "accuracy_when_decided": 0.8461538461538461,
+       "statuses": {
+        "observed": 26,
+        "unknown": 2
+       }
+      },
+      "other_person": {
+       "n": 28,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 9.952201420713906e-06,
+       "ece": 0.002134752499024728,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 28
+       }
+      },
+      "door": {
+       "n": 28,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 1.7185715455582286e-05,
+       "ece": 0.0029313576594799384,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 28
+       }
+      }
+     }
+    },
+    "audio_failure": {
+     "window": [
+      53.300686340001086,
+      300.3598110600027
+     ],
+     "methods": {
+      "pramana": {
+       "at_desk": {
+        "n": 448,
+        "accuracy": 0.9799107142857143,
+        "balanced_accuracy": 0.9555860805860805,
+        "macro_f1": 0.9662534838758275,
+        "brier": 0.03838752234040146,
+        "ece": 0.017531624827708193,
+        "confident_wrong": 0.020089285714285716,
+        "coverage": 0.9977678571428571,
+        "accuracy_when_decided": 0.9798657718120806,
+        "statuses": {
+         "inferred": 37,
+         "observed": 410,
+         "unknown": 1
+        }
+       },
+       "typing": {
+        "n": 448,
+        "accuracy": 0.6785714285714286,
+        "balanced_accuracy": 0.6634953629677007,
+        "macro_f1": 0.6426719840478564,
+        "brier": 0.5007924962181493,
+        "ece": 0.18218672833659388,
+        "confident_wrong": 0.29464285714285715,
+        "coverage": 0.8995535714285714,
+        "accuracy_when_decided": 0.6600496277915633,
+        "statuses": {
+         "inferred": 401,
+         "remembered": 2,
+         "unknown": 45
+        }
+       },
+       "speaking": {
+        "n": 448,
+        "accuracy": 0.7142857142857143,
+        "balanced_accuracy": 0.5,
+        "macro_f1": 0.4166666666666667,
+        "brier": 0.41570202002193224,
+        "ece": 0.07941591020691756,
+        "confident_wrong": 0.0,
+        "coverage": 0.017857142857142856,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "remembered": 8,
+         "unknown": 440
+        }
+       },
+       "movement": {
+        "n": 448,
+        "accuracy": 0.9732142857142857,
+        "balanced_accuracy": 0.9514652014652014,
+        "macro_f1": 0.970481055768412,
+        "brier": 0.044657311222274,
+        "ece": 0.01313176085572773,
+        "confident_wrong": 0.022321428571428572,
+        "coverage": 0.9955357142857143,
+        "accuracy_when_decided": 0.9753363228699552,
+        "statuses": {
+         "observed": 446,
+         "unknown": 2
+        }
+       },
+       "other_person": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 1.1047559051372396e-05,
+        "ece": 0.0022174577731650658,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "observed": 411,
+         "remembered": 37
+        }
+       },
+       "door": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 6.787825338964437e-05,
+        "ece": 0.005824057907929059,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "remembered": 448
+        }
+       }
+      },
+      "last_observation": {
+       "at_desk": {
+        "n": 448,
+        "accuracy": 0.96875,
+        "balanced_accuracy": 0.9212454212454213,
+        "macro_f1": 0.9456687456687456,
+        "brier": 0.10040801146727608,
+        "ece": 0.10203595225552944,
+        "confident_wrong": 0.006696428571428571
+       },
+       "typing": {
+        "n": 448,
+        "accuracy": 0.7053571428571429,
+        "balanced_accuracy": 0.6891589382795011,
+        "macro_f1": 0.6670270270270271,
+        "brier": 0.5272602272345258,
+        "ece": 0.24702676337172097,
+        "confident_wrong": 0.109375
+       },
+       "speaking": {
+        "n": 448,
+        "accuracy": 0.7142857142857143,
+        "balanced_accuracy": 0.5,
+        "macro_f1": 0.4166666666666667,
+        "brier": 0.5391782673569719,
+        "ece": 0.2559443318876681,
+        "confident_wrong": 0.2857142857142857
+       },
+       "movement": {
+        "n": 448,
+        "accuracy": 0.8303571428571429,
+        "balanced_accuracy": 0.5476190476190477,
+        "macro_f1": 0.5396928401470906,
+        "brier": 0.12906491702846923,
+        "ece": 0.07766327100758649,
+        "confident_wrong": 0.002232142857142857
+       },
+       "other_person": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.00044689877097090164,
+        "ece": 0.008075870416130893,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 2.741252167808777e-05,
+        "ece": 0.003702196758553211,
+        "confident_wrong": 0.0
+       }
+      },
+      "equal_weight": {
+       "at_desk": {
+        "n": 448,
+        "accuracy": 0.9866071428571429,
+        "balanced_accuracy": 0.9688644688644689,
+        "macro_f1": 0.9776089564174331,
+        "brier": 0.046471635315006914,
+        "ece": 0.050546987248040146,
+        "confident_wrong": 0.006696428571428571
+       },
+       "typing": {
+        "n": 448,
+        "accuracy": 0.4419642857142857,
+        "balanced_accuracy": 0.46674128557723055,
+        "macro_f1": 0.30986887508626637,
+        "brier": 0.48476021031695915,
+        "ece": 0.2276812222160958,
+        "confident_wrong": 0.04241071428571429
+       },
+       "speaking": {
+        "n": 448,
+        "accuracy": 0.7142857142857143,
+        "balanced_accuracy": 0.5,
+        "macro_f1": 0.4166666666666667,
+        "brier": 0.422857142857143,
+        "ece": 0.08571428571428574,
+        "confident_wrong": 0.2857142857142857
+       },
+       "movement": {
+        "n": 448,
+        "accuracy": 0.96875,
+        "balanced_accuracy": 0.9395604395604396,
+        "macro_f1": 0.9596486881338266,
+        "brier": 0.08357567456865488,
+        "ece": 0.069176710113547,
+        "confident_wrong": 0.002232142857142857
+       },
+       "other_person": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.00044689877097090164,
+        "ece": 0.008075870416130893,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.00020000000000000012,
+        "ece": 0.009999999999999898,
+        "confident_wrong": 0.0
+       }
+      },
+      "full_input": {
+       "at_desk": {
+        "n": 448,
+        "accuracy": 0.9910714285714286,
+        "balanced_accuracy": 0.9807692307692308,
+        "macro_f1": 0.9852120812015184,
+        "brier": 0.023216845215267838,
+        "ece": 0.0167856442045389,
+        "confident_wrong": 0.008928571428571428
+       },
+       "typing": {
+        "n": 448,
+        "accuracy": 0.6941964285714286,
+        "balanced_accuracy": 0.6780860249440358,
+        "macro_f1": 0.6550030072567635,
+        "brier": 0.41606315833967616,
+        "ece": 0.10434101405019225,
+        "confident_wrong": 0.044642857142857144
+       },
+       "speaking": {
+        "n": 448,
+        "accuracy": 0.7142857142857143,
+        "balanced_accuracy": 0.5,
+        "macro_f1": 0.4166666666666667,
+        "brier": 0.44581356229700736,
+        "ece": 0.1626407568351728,
+        "confident_wrong": 0.20535714285714285
+       },
+       "movement": {
+        "n": 448,
+        "accuracy": 0.9866071428571429,
+        "balanced_accuracy": 0.9734432234432234,
+        "macro_f1": 0.9821012321012321,
+        "brier": 0.02940139507618152,
+        "ece": 0.020293138603690024,
+        "confident_wrong": 0.011160714285714286
+       },
+       "other_person": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0050000000000000044,
+        "ece": 0.050000000000000155,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.00020000000000000012,
+        "ece": 0.009999999999999898,
+        "confident_wrong": 0.0
+       }
+      }
+     },
+     "status_errors": 0,
+     "recovery": {
+      "at_desk": {
+       "n": 28,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 1.0155890233461369e-05,
+       "ece": 0.0021989703372413683,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 28
+       }
+      },
+      "typing": {
+       "n": 28,
+       "accuracy": 0.8214285714285714,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.3123630248738172,
+       "ece": 0.16226164285538283,
+       "confident_wrong": 0.14285714285714285,
+       "coverage": 0.8214285714285714,
+       "accuracy_when_decided": 0.8260869565217391,
+       "statuses": {
+        "observed": 23,
+        "unknown": 5
+       }
+      },
+      "speaking": {
+       "n": 28,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.00431702649550257,
+       "ece": 0.04381615808199782,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 28
+       }
+      },
+      "movement": {
+       "n": 28,
+       "accuracy": 0.7857142857142857,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.3096403769282373,
+       "ece": 0.17390512823292614,
+       "confident_wrong": 0.14285714285714285,
+       "coverage": 0.9285714285714286,
+       "accuracy_when_decided": 0.8461538461538461,
+       "statuses": {
+        "observed": 26,
+        "unknown": 2
+       }
+      },
+      "other_person": {
+       "n": 28,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 7.984542331187256e-06,
+       "ece": 0.0019980668571379923,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 28
+       }
+      },
+      "door": {
+       "n": 28,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 1.886674810611682e-05,
+       "ece": 0.0030552232086449305,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 28
+       }
+      }
+     }
+    },
+    "motion_failure": {
+     "window": [
+      53.300686340001086,
+      300.3598110600027
+     ],
+     "methods": {
+      "pramana": {
+       "at_desk": {
+        "n": 448,
+        "accuracy": 0.9799107142857143,
+        "balanced_accuracy": 0.951007326007326,
+        "macro_f1": 0.9659272404614019,
+        "brier": 0.03312263624255674,
+        "ece": 0.005274837760484299,
+        "confident_wrong": 0.013392857142857142,
+        "coverage": 0.9955357142857143,
+        "accuracy_when_decided": 0.9820627802690582,
+        "statuses": {
+         "inferred": 30,
+         "observed": 409,
+         "remembered": 7,
+         "unknown": 2
+        }
+       },
+       "typing": {
+        "n": 448,
+        "accuracy": 0.8816964285714286,
+        "balanced_accuracy": 0.8824352414454749,
+        "macro_f1": 0.8815636550461644,
+        "brier": 0.15340919020135416,
+        "ece": 0.03648360910194292,
+        "confident_wrong": 0.04017857142857143,
+        "coverage": 0.890625,
+        "accuracy_when_decided": 0.9273182957393483,
+        "statuses": {
+         "inferred": 17,
+         "observed": 377,
+         "remembered": 5,
+         "unknown": 49
+        }
+       },
+       "speaking": {
+        "n": 448,
+        "accuracy": 0.9285714285714286,
+        "balanced_accuracy": 0.875,
+        "macro_f1": 0.9047619047619047,
+        "brier": 0.11989196593033272,
+        "ece": 0.01615677442698131,
+        "confident_wrong": 0.044642857142857144,
+        "coverage": 0.9308035714285714,
+        "accuracy_when_decided": 0.9496402877697842,
+        "statuses": {
+         "observed": 417,
+         "unknown": 31
+        }
+       },
+       "movement": {
+        "n": 448,
+        "accuracy": 0.7857142857142857,
+        "balanced_accuracy": 0.4835164835164835,
+        "macro_f1": 0.49025069637883006,
+        "brier": 0.3755762044996595,
+        "ece": 0.18205800813351264,
+        "confident_wrong": 0.19642857142857142,
+        "coverage": 0.9888392857142857,
+        "accuracy_when_decided": 0.7923250564334086,
+        "statuses": {
+         "inferred": 30,
+         "observed": 406,
+         "remembered": 7,
+         "unknown": 5
+        }
+       },
+       "other_person": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 1.1047559051372396e-05,
+        "ece": 0.0022174577731650658,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "observed": 411,
+         "remembered": 37
+        }
+       },
+       "door": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 1.7377063134749476e-05,
+        "ece": 0.0029441351309281716,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "observed": 448
+        }
+       }
+      },
+      "last_observation": {
+       "at_desk": {
+        "n": 448,
+        "accuracy": 0.8125,
+        "balanced_accuracy": 0.5,
+        "macro_f1": 0.4482758620689655,
+        "brier": 0.20939084856308157,
+        "ece": 0.13442258969999246,
+        "confident_wrong": 0.020089285714285716
+       },
+       "typing": {
+        "n": 448,
+        "accuracy": 0.8102678571428571,
+        "balanced_accuracy": 0.8184761752478413,
+        "macro_f1": 0.807970630802358,
+        "brier": 0.29059306448884586,
+        "ece": 0.09515619246484433,
+        "confident_wrong": 0.006696428571428571
+       },
+       "speaking": {
+        "n": 448,
+        "accuracy": 0.9174107142857143,
+        "balanced_accuracy": 0.85546875,
+        "macro_f1": 0.8881986739779986,
+        "brier": 0.13376596027902815,
+        "ece": 0.06197551639420988,
+        "confident_wrong": 0.04241071428571429
+       },
+       "movement": {
+        "n": 448,
+        "accuracy": 0.8080357142857143,
+        "balanced_accuracy": 0.49725274725274726,
+        "macro_f1": 0.44801980198019803,
+        "brier": 0.2634275240260973,
+        "ece": 0.138166096343326,
+        "confident_wrong": 0.0
+       },
+       "other_person": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.00044689877097090164,
+        "ece": 0.008075870416130893,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 3.5724859718428e-05,
+        "ece": 0.0037906048144105142,
+        "confident_wrong": 0.0
+       }
+      },
+      "equal_weight": {
+       "at_desk": {
+        "n": 448,
+        "accuracy": 0.8504464285714286,
+        "balanced_accuracy": 0.61492673992674,
+        "macro_f1": 0.6444570792319628,
+        "brier": 0.16353133006996515,
+        "ece": 0.09103850427114679,
+        "confident_wrong": 0.0
+       },
+       "typing": {
+        "n": 448,
+        "accuracy": 0.8102678571428571,
+        "balanced_accuracy": 0.8184761752478413,
+        "macro_f1": 0.807970630802358,
+        "brier": 0.29059306448884586,
+        "ece": 0.09515619246484433,
+        "confident_wrong": 0.006696428571428571
+       },
+       "speaking": {
+        "n": 448,
+        "accuracy": 0.9174107142857143,
+        "balanced_accuracy": 0.85546875,
+        "macro_f1": 0.8881986739779986,
+        "brier": 0.13376596027902815,
+        "ece": 0.06197551639420988,
+        "confident_wrong": 0.04241071428571429
+       },
+       "movement": {
+        "n": 448,
+        "accuracy": 0.7834821428571429,
+        "balanced_accuracy": 0.48214285714285715,
+        "macro_f1": 0.452319587628866,
+        "brier": 0.2543082246913802,
+        "ece": 0.14146182875885946,
+        "confident_wrong": 0.002232142857142857
+       },
+       "other_person": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.00044689877097090164,
+        "ece": 0.008075870416130893,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 3.5724859718428e-05,
+        "ece": 0.0037906048144105142,
+        "confident_wrong": 0.0
+       }
+      },
+      "full_input": {
+       "at_desk": {
+        "n": 448,
+        "accuracy": 0.9888392857142857,
+        "balanced_accuracy": 0.9748168498168498,
+        "macro_f1": 0.981428512208266,
+        "brier": 0.0392387209018098,
+        "ece": 0.039124959170207474,
+        "confident_wrong": 0.008928571428571428
+       },
+       "typing": {
+        "n": 448,
+        "accuracy": 0.8549107142857143,
+        "balanced_accuracy": 0.8591701311160858,
+        "macro_f1": 0.8547478788302016,
+        "brier": 0.22235903529245163,
+        "ece": 0.03366546265517987,
+        "confident_wrong": 0.05357142857142857
+       },
+       "speaking": {
+        "n": 448,
+        "accuracy": 0.9575892857142857,
+        "balanced_accuracy": 0.92578125,
+        "macro_f1": 0.9454998303272444,
+        "brier": 0.10003707294186533,
+        "ece": 0.05133925484228963,
+        "confident_wrong": 0.04241071428571429
+       },
+       "movement": {
+        "n": 448,
+        "accuracy": 0.9776785714285714,
+        "balanced_accuracy": 0.9725274725274725,
+        "macro_f1": 0.9824116410239295,
+        "brier": 0.04795099901179171,
+        "ece": 0.028363311930086156,
+        "confident_wrong": 0.013392857142857142
+       },
+       "other_person": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0050000000000000044,
+        "ece": 0.050000000000000155,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 448,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.00020000000000000012,
+        "ece": 0.009999999999999898,
+        "confident_wrong": 0.0
+       }
+      }
+     },
+     "status_errors": 0,
+     "recovery": {
+      "at_desk": {
+       "n": 28,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 9.934151282202172e-06,
+       "ece": 0.0021815154876898557,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 28
+       }
+      },
+      "typing": {
+       "n": 28,
+       "accuracy": 0.7857142857142857,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.34225735453956707,
+       "ece": 0.14710373855218722,
+       "confident_wrong": 0.14285714285714285,
+       "coverage": 0.8214285714285714,
+       "accuracy_when_decided": 0.8260869565217391,
+       "statuses": {
+        "observed": 23,
+        "unknown": 5
+       }
+      },
+      "speaking": {
+       "n": 28,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.0029592623775309634,
+       "ece": 0.0382450752173259,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 28
+       }
+      },
+      "movement": {
+       "n": 28,
+       "accuracy": 0.7857142857142857,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.309625804256135,
+       "ece": 0.17397594566453609,
+       "confident_wrong": 0.14285714285714285,
+       "coverage": 0.9285714285714286,
+       "accuracy_when_decided": 0.8461538461538461,
+       "statuses": {
+        "observed": 26,
+        "unknown": 2
+       }
+      },
+      "other_person": {
+       "n": 28,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 7.984542331187256e-06,
+       "ece": 0.0019980668571379923,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 28
+       }
+      },
+      "door": {
+       "n": 28,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 1.7185715455582286e-05,
+       "ece": 0.0029313576594799384,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 28
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "session": "20261203-195207-s3",
+   "conditions": {
+    "normal": {
+     "window": null,
+     "methods": {
+      "pramana": {
+       "at_desk": {
+        "n": 640,
+        "accuracy": 0.99375,
+        "balanced_accuracy": 0.986296676944159,
+        "macro_f1": 0.986296676944159,
+        "brier": 0.011028014132289616,
+        "ece": 0.00448623101019552,
+        "confident_wrong": 0.0046875,
+        "coverage": 0.9984375,
+        "accuracy_when_decided": 0.9937402190923318,
+        "statuses": {
+         "observed": 639,
+         "unknown": 1
+        }
+       },
+       "typing": {
+        "n": 640,
+        "accuracy": 0.915625,
+        "balanced_accuracy": 0.9164220578450941,
+        "macro_f1": 0.9155846059149397,
+        "brier": 0.11467670324798929,
+        "ece": 0.024735534329269157,
+        "confident_wrong": 0.0265625,
+        "coverage": 0.909375,
+        "accuracy_when_decided": 0.9570446735395189,
+        "statuses": {
+         "observed": 582,
+         "unknown": 58
+        }
+       },
+       "speaking": {
+        "n": 640,
+        "accuracy": 0.9875,
+        "balanced_accuracy": 0.96875,
+        "macro_f1": 0.9799949987496874,
+        "brier": 0.03131435853313166,
+        "ece": 0.0473138994187564,
+        "confident_wrong": 0.00625,
+        "coverage": 0.9625,
+        "accuracy_when_decided": 0.9918831168831169,
+        "statuses": {
+         "observed": 616,
+         "unknown": 24
+        }
+       },
+       "movement": {
+        "n": 640,
+        "accuracy": 0.9890625,
+        "balanced_accuracy": 0.992125496031746,
+        "macro_f1": 0.9772997637747922,
+        "brier": 0.015438028475706096,
+        "ece": 0.019059767851609087,
+        "confident_wrong": 0.003125,
+        "coverage": 0.99375,
+        "accuracy_when_decided": 0.9937106918238994,
+        "statuses": {
+         "observed": 636,
+         "unknown": 4
+        }
+       },
+       "other_person": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 9.374845513768388e-06,
+        "ece": 0.00203360469819458,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "observed": 640
+        }
+       },
+       "door": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 1.7608254327874124e-05,
+        "ece": 0.00295531055551268,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "observed": 640
+        }
+       }
+      },
+      "last_observation": {
+       "at_desk": {
+        "n": 640,
+        "accuracy": 0.99375,
+        "balanced_accuracy": 0.9964028776978417,
+        "macro_f1": 0.9865670388716312,
+        "brier": 0.059065993917719516,
+        "ece": 0.12124375894624022,
+        "confident_wrong": 0.0
+       },
+       "typing": {
+        "n": 640,
+        "accuracy": 0.8578125,
+        "balanced_accuracy": 0.8534988845837737,
+        "macro_f1": 0.8551355492486898,
+        "brier": 0.24910783450239832,
+        "ece": 0.13214520468055124,
+        "confident_wrong": 0.003125
+       },
+       "speaking": {
+        "n": 640,
+        "accuracy": 0.96875,
+        "balanced_accuracy": 0.921875,
+        "macro_f1": 0.9480485745827651,
+        "brier": 0.05239248547771239,
+        "ece": 0.027581364886858147,
+        "confident_wrong": 0.0125
+       },
+       "movement": {
+        "n": 640,
+        "accuracy": 0.975,
+        "balanced_accuracy": 0.9308683937590189,
+        "macro_f1": 0.9336824328834421,
+        "brier": 0.15852050540450285,
+        "ece": 0.2406828642997026,
+        "confident_wrong": 0.0
+       },
+       "other_person": {
+        "n": 640,
+        "accuracy": 0.9984375,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.001298715767514743,
+        "ece": 0.00528780861839977,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 3.904979493456409e-05,
+        "ece": 0.003825968036753502,
+        "confident_wrong": 0.0
+       }
+      },
+      "equal_weight": {
+       "at_desk": {
+        "n": 640,
+        "accuracy": 0.99375,
+        "balanced_accuracy": 0.9964028776978417,
+        "macro_f1": 0.9865670388716312,
+        "brier": 0.059065993917719516,
+        "ece": 0.12124375894624022,
+        "confident_wrong": 0.0
+       },
+       "typing": {
+        "n": 640,
+        "accuracy": 0.8578125,
+        "balanced_accuracy": 0.8534988845837737,
+        "macro_f1": 0.8551355492486898,
+        "brier": 0.24910783450239832,
+        "ece": 0.13214520468055124,
+        "confident_wrong": 0.003125
+       },
+       "speaking": {
+        "n": 640,
+        "accuracy": 0.96875,
+        "balanced_accuracy": 0.921875,
+        "macro_f1": 0.9480485745827651,
+        "brier": 0.05239248547771239,
+        "ece": 0.027581364886858147,
+        "confident_wrong": 0.0125
+       },
+       "movement": {
+        "n": 640,
+        "accuracy": 0.975,
+        "balanced_accuracy": 0.9308683937590189,
+        "macro_f1": 0.9336824328834421,
+        "brier": 0.15852050540450285,
+        "ece": 0.2406828642997026,
+        "confident_wrong": 0.0
+       },
+       "other_person": {
+        "n": 640,
+        "accuracy": 0.9984375,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.001298715767514743,
+        "ece": 0.00528780861839977,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 3.904979493456409e-05,
+        "ece": 0.003825968036753502,
+        "confident_wrong": 0.0
+       }
+      },
+      "full_input": {
+       "at_desk": {
+        "n": 640,
+        "accuracy": 0.959375,
+        "balanced_accuracy": 0.921034600890716,
+        "macro_f1": 0.9126857526656031,
+        "brier": 0.05793395373444331,
+        "ece": 0.005088460767267548,
+        "confident_wrong": 0.0171875
+       },
+       "typing": {
+        "n": 640,
+        "accuracy": 0.878125,
+        "balanced_accuracy": 0.8785761809713906,
+        "macro_f1": 0.8780285186524497,
+        "brier": 0.19129332240434513,
+        "ece": 0.03135420393924297,
+        "confident_wrong": 0.0453125
+       },
+       "speaking": {
+        "n": 640,
+        "accuracy": 0.98125,
+        "balanced_accuracy": 0.970703125,
+        "macro_f1": 0.970703125,
+        "brier": 0.044940417048845396,
+        "ece": 0.05548650717389676,
+        "confident_wrong": 0.0078125
+       },
+       "movement": {
+        "n": 640,
+        "accuracy": 0.8296875,
+        "balanced_accuracy": 0.5796920093795094,
+        "macro_f1": 0.5067666181277827,
+        "brier": 0.30815765071797585,
+        "ece": 0.11820404929610168,
+        "confident_wrong": 0.1375
+       },
+       "other_person": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0050000000000000044,
+        "ece": 0.050000000000000044,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 640,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.00020000000000000015,
+        "ece": 0.010000000000000009,
+        "confident_wrong": 0.0
+       }
+      }
+     },
+     "status_errors": 0
+    },
+    "camera_failure": {
+     "window": [
+      52.943314864998136,
+      298.3618954349991
+     ],
+     "methods": {
+      "pramana": {
+       "at_desk": {
+        "n": 449,
+        "accuracy": 0.9599109131403119,
+        "balanced_accuracy": 0.9478473581213307,
+        "macro_f1": 0.9358449228424461,
+        "brier": 0.056647185067354784,
+        "ece": 0.018055716191078167,
+        "confident_wrong": 0.022271714922048998,
+        "coverage": 0.9910913140311804,
+        "accuracy_when_decided": 0.9662921348314607,
+        "statuses": {
+         "inferred": 443,
+         "remembered": 2,
+         "unknown": 4
+        }
+       },
+       "typing": {
+        "n": 449,
+        "accuracy": 0.9710467706013363,
+        "balanced_accuracy": 0.9725738396624473,
+        "macro_f1": 0.9710260750433095,
+        "brier": 0.05195536064829286,
+        "ece": 0.060577403021465664,
+        "confident_wrong": 0.0,
+        "coverage": 0.9265033407572383,
+        "accuracy_when_decided": 0.9927884615384616,
+        "statuses": {
+         "inferred": 415,
+         "remembered": 1,
+         "unknown": 33
+        }
+       },
+       "speaking": {
+        "n": 449,
+        "accuracy": 0.9821826280623608,
+        "balanced_accuracy": 0.96875,
+        "macro_f1": 0.9777171215880893,
+        "brier": 0.04355931752588479,
+        "ece": 0.05270333507528379,
+        "confident_wrong": 0.008908685968819599,
+        "coverage": 0.9465478841870824,
+        "accuracy_when_decided": 0.9882352941176471,
+        "statuses": {
+         "observed": 425,
+         "unknown": 24
+        }
+       },
+       "movement": {
+        "n": 449,
+        "accuracy": 0.6837416481069042,
+        "balanced_accuracy": 0.7917318982387476,
+        "macro_f1": 0.8506107997613528,
+        "brier": 0.4296051883959833,
+        "ece": 0.21632455262291322,
+        "confident_wrong": 0.18485523385300667,
+        "coverage": 0.8596881959910914,
+        "accuracy_when_decided": 0.7461139896373057,
+        "statuses": {
+         "observed": 386,
+         "unknown": 63
+        }
+       },
+       "other_person": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.004268700029647571,
+        "ece": 0.04557539883729156,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "remembered": 449
+        }
+       },
+       "door": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 1.7756537337337654e-05,
+        "ece": 0.0029629573370504314,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "observed": 449
+        }
+       }
+      },
+      "last_observation": {
+       "at_desk": {
+        "n": 449,
+        "accuracy": 0.8685968819599109,
+        "balanced_accuracy": 0.6488095238095238,
+        "macro_f1": 0.6919686980383949,
+        "brier": 0.14041201117529203,
+        "ece": 0.08817147970029787,
+        "confident_wrong": 0.0
+       },
+       "typing": {
+        "n": 449,
+        "accuracy": 0.8574610244988864,
+        "balanced_accuracy": 0.8634861874054613,
+        "macro_f1": 0.8569437253574416,
+        "brier": 0.2692375793559705,
+        "ece": 0.1635079513455841,
+        "confident_wrong": 0.0
+       },
+       "speaking": {
+        "n": 449,
+        "accuracy": 0.955456570155902,
+        "balanced_accuracy": 0.921875,
+        "macro_f1": 0.9425213784627989,
+        "brier": 0.0740424190188409,
+        "ece": 0.029521414998238134,
+        "confident_wrong": 0.017817371937639197
+       },
+       "movement": {
+        "n": 449,
+        "accuracy": 0.8374164810690423,
+        "balanced_accuracy": 0.5792237442922374,
+        "macro_f1": 0.5970604050905179,
+        "brier": 0.2306547120121234,
+        "ece": 0.14576378548353938,
+        "confident_wrong": 0.0
+       },
+       "other_person": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 3.700887930648136e-05,
+        "ece": 0.004301678701768008,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 4.400017175413419e-05,
+        "ece": 0.003878619070464384,
+        "confident_wrong": 0.0
+       }
+      },
+      "equal_weight": {
+       "at_desk": {
+        "n": 449,
+        "accuracy": 0.9755011135857461,
+        "balanced_accuracy": 0.9620189171559035,
+        "macro_f1": 0.9599110396831194,
+        "brier": 0.09794825943148187,
+        "ece": 0.13085524132541435,
+        "confident_wrong": 0.0
+       },
+       "typing": {
+        "n": 449,
+        "accuracy": 0.8619153674832962,
+        "balanced_accuracy": 0.8677055966881617,
+        "macro_f1": 0.8614859485709736,
+        "brier": 0.1933884314911442,
+        "ece": 0.02438015669672204,
+        "confident_wrong": 0.0467706013363029
+       },
+       "speaking": {
+        "n": 449,
+        "accuracy": 0.955456570155902,
+        "balanced_accuracy": 0.921875,
+        "macro_f1": 0.9425213784627989,
+        "brier": 0.0740424190188409,
+        "ece": 0.029521414998238134,
+        "confident_wrong": 0.017817371937639197
+       },
+       "movement": {
+        "n": 449,
+        "accuracy": 0.8552338530066815,
+        "balanced_accuracy": 0.8605512067840835,
+        "macro_f1": 0.9115940702781844,
+        "brier": 0.2857283498626369,
+        "ece": 0.195621657455765,
+        "confident_wrong": 0.0
+       },
+       "other_person": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0050000000000000044,
+        "ece": 0.050000000000000266,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 4.400017175413419e-05,
+        "ece": 0.003878619070464384,
+        "confident_wrong": 0.0
+       }
+      },
+      "full_input": {
+       "at_desk": {
+        "n": 449,
+        "accuracy": 0.8841870824053452,
+        "balanced_accuracy": 0.7088062622309198,
+        "macro_f1": 0.7567308493790115,
+        "brier": 0.17446639616774454,
+        "ece": 0.07188294244963664,
+        "confident_wrong": 0.06904231625835189
+       },
+       "typing": {
+        "n": 449,
+        "accuracy": 0.8374164810690423,
+        "balanced_accuracy": 0.8422597723111217,
+        "macro_f1": 0.8371547668138933,
+        "brier": 0.209100734874628,
+        "ece": 0.0482036860401506,
+        "confident_wrong": 0.0556792873051225
+       },
+       "speaking": {
+        "n": 449,
+        "accuracy": 0.9821826280623608,
+        "balanced_accuracy": 0.96875,
+        "macro_f1": 0.9777171215880893,
+        "brier": 0.047611111136950456,
+        "ece": 0.05955221627243548,
+        "confident_wrong": 0.013363028953229399
+       },
+       "movement": {
+        "n": 449,
+        "accuracy": 0.7861915367483296,
+        "balanced_accuracy": 0.634784735812133,
+        "macro_f1": 0.7130920799038614,
+        "brier": 0.30940772099286645,
+        "ece": 0.05814574179132585,
+        "confident_wrong": 0.066815144766147
+       },
+       "other_person": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0050000000000000044,
+        "ece": 0.050000000000000266,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0002000000000000001,
+        "ece": 0.010000000000000009,
+        "confident_wrong": 0.0
+       }
+      }
+     },
+     "status_errors": 0,
+     "recovery": {
+      "at_desk": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 8.525999611168878e-06,
+       "ece": 0.002049483740645397,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      },
+      "typing": {
+       "n": 29,
+       "accuracy": 0.5862068965517241,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.6354430382198577,
+       "ece": 0.24451313703294986,
+       "confident_wrong": 0.20689655172413793,
+       "coverage": 0.5172413793103449,
+       "accuracy_when_decided": 0.5333333333333333,
+       "statuses": {
+        "observed": 15,
+        "unknown": 14
+       }
+      },
+      "speaking": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.0025893731561373204,
+       "ece": 0.03525494687512021,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      },
+      "movement": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.006132706842152954,
+       "ece": 0.04026024670783969,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      },
+      "other_person": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 2.06453472734713e-05,
+       "ece": 0.0024973529856175958,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      },
+      "door": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 1.718571545558229e-05,
+       "ece": 0.0029313576594799384,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      }
+     }
+    },
+    "audio_failure": {
+     "window": [
+      52.943314864998136,
+      298.3618954349991
+     ],
+     "methods": {
+      "pramana": {
+       "at_desk": {
+        "n": 449,
+        "accuracy": 0.9888641425389755,
+        "balanced_accuracy": 0.9839856490541422,
+        "macro_f1": 0.9817777453105088,
+        "brier": 0.01699383190666476,
+        "ece": 0.006848458371457967,
+        "confident_wrong": 0.0066815144766146995,
+        "coverage": 0.9977728285077951,
+        "accuracy_when_decided": 0.9910714285714286,
+        "statuses": {
+         "observed": 448,
+         "unknown": 1
+        }
+       },
+       "typing": {
+        "n": 449,
+        "accuracy": 0.6770601336302895,
+        "balanced_accuracy": 0.6622482286442162,
+        "macro_f1": 0.64443898309713,
+        "brier": 0.47738793649521183,
+        "ece": 0.1853278119865853,
+        "confident_wrong": 0.2984409799554566,
+        "coverage": 0.9398663697104677,
+        "accuracy_when_decided": 0.6777251184834123,
+        "statuses": {
+         "inferred": 420,
+         "remembered": 2,
+         "unknown": 27
+        }
+       },
+       "speaking": {
+        "n": 449,
+        "accuracy": 0.7149220489977728,
+        "balanced_accuracy": 0.5,
+        "macro_f1": 0.41688311688311686,
+        "brier": 0.41496516946751216,
+        "ece": 0.07872003654489827,
+        "confident_wrong": 0.0,
+        "coverage": 0.017817371937639197,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "remembered": 8,
+         "unknown": 441
+        }
+       },
+       "movement": {
+        "n": 449,
+        "accuracy": 0.9866369710467706,
+        "balanced_accuracy": 0.9871983039791259,
+        "macro_f1": 0.9791098636728148,
+        "brier": 0.0208167104023429,
+        "ece": 0.014553842956840134,
+        "confident_wrong": 0.0066815144766146995,
+        "coverage": 0.9910913140311804,
+        "accuracy_when_decided": 0.9910112359550561,
+        "statuses": {
+         "observed": 445,
+         "unknown": 4
+        }
+       },
+       "other_person": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 7.984542331187254e-06,
+        "ece": 0.0019980668571383253,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "observed": 449
+        }
+       },
+       "door": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 6.787901242634079e-05,
+        "ece": 0.0058240941631453325,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "remembered": 449
+        }
+       }
+      },
+      "last_observation": {
+       "at_desk": {
+        "n": 449,
+        "accuracy": 0.9844097995545658,
+        "balanced_accuracy": 0.9629158512720157,
+        "macro_f1": 0.9737657026000585,
+        "brier": 0.05739174126732858,
+        "ece": 0.08384466566114578,
+        "confident_wrong": 0.0
+       },
+       "typing": {
+        "n": 449,
+        "accuracy": 0.5278396436525612,
+        "balanced_accuracy": 0.5,
+        "macro_f1": 0.3454810495626822,
+        "brier": 0.48728513817948743,
+        "ece": 0.1653627307348235,
+        "confident_wrong": 0.0
+       },
+       "speaking": {
+        "n": 449,
+        "accuracy": 0.7149220489977728,
+        "balanced_accuracy": 0.5,
+        "macro_f1": 0.41688311688311686,
+        "brier": 0.5661040043394582,
+        "ece": 0.2815022012616065,
+        "confident_wrong": 0.28507795100222716
+       },
+       "movement": {
+        "n": 449,
+        "accuracy": 0.9821826280623608,
+        "balanced_accuracy": 0.9569634703196347,
+        "macro_f1": 0.969873859366613,
+        "brier": 0.12190596548550381,
+        "ece": 0.1990004629046072,
+        "confident_wrong": 0.0
+       },
+       "other_person": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 3.700887930648136e-05,
+        "ece": 0.004301678701768008,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 2.7412521678087774e-05,
+        "ece": 0.003702196758553211,
+        "confident_wrong": 0.0
+       }
+      },
+      "equal_weight": {
+       "at_desk": {
+        "n": 449,
+        "accuracy": 0.9977728285077951,
+        "balanced_accuracy": 0.9986301369863013,
+        "macro_f1": 0.9963555490621018,
+        "brier": 0.014156524394259073,
+        "ece": 0.04656956124615622,
+        "confident_wrong": 0.0022271714922048997
+       },
+       "typing": {
+        "n": 449,
+        "accuracy": 0.47216035634743875,
+        "balanced_accuracy": 0.5,
+        "macro_f1": 0.3207261724659607,
+        "brier": 0.44184163933170556,
+        "ece": 0.15009274680978094,
+        "confident_wrong": 0.008908685968819599
+       },
+       "speaking": {
+        "n": 449,
+        "accuracy": 0.7149220489977728,
+        "balanced_accuracy": 0.5,
+        "macro_f1": 0.41688311688311686,
+        "brier": 0.42209354120267273,
+        "ece": 0.08507795100222737,
+        "confident_wrong": 0.28507795100222716
+       },
+       "movement": {
+        "n": 449,
+        "accuracy": 0.9910913140311804,
+        "balanced_accuracy": 0.9899380300065233,
+        "macro_f1": 0.9919843453199713,
+        "brier": 0.14635036477656282,
+        "ece": 0.22306518678702422,
+        "confident_wrong": 0.0022271714922048997
+       },
+       "other_person": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 3.700887930648136e-05,
+        "ece": 0.004301678701768008,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0002000000000000001,
+        "ece": 0.010000000000000009,
+        "confident_wrong": 0.0
+       }
+      },
+      "full_input": {
+       "at_desk": {
+        "n": 449,
+        "accuracy": 0.9510022271714922,
+        "balanced_accuracy": 0.882795172863666,
+        "macro_f1": 0.9128862706363765,
+        "brier": 0.08032979577785983,
+        "ece": 0.02567958439833576,
+        "confident_wrong": 0.013363028953229399
+       },
+       "typing": {
+        "n": 449,
+        "accuracy": 0.7104677060133631,
+        "balanced_accuracy": 0.6938937982644694,
+        "macro_f1": 0.6735458612975391,
+        "brier": 0.4716089588693953,
+        "ece": 0.19731775818833647,
+        "confident_wrong": 0.2873051224944321
+       },
+       "speaking": {
+        "n": 449,
+        "accuracy": 0.6904231625835189,
+        "balanced_accuracy": 0.4969577492211838,
+        "macro_f1": 0.44669627738326373,
+        "brier": 0.35457457895251543,
+        "ece": 0.07205957294010003,
+        "confident_wrong": 0.0
+       },
+       "movement": {
+        "n": 449,
+        "accuracy": 0.8084632516703786,
+        "balanced_accuracy": 0.5064253098499674,
+        "macro_f1": 0.5197170891757205,
+        "brier": 0.36907657325446613,
+        "ece": 0.17506402295392137,
+        "confident_wrong": 0.1870824053452116
+       },
+       "other_person": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0050000000000000044,
+        "ece": 0.050000000000000266,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0002000000000000001,
+        "ece": 0.010000000000000009,
+        "confident_wrong": 0.0
+       }
+      }
+     },
+     "status_errors": 0,
+     "recovery": {
+      "at_desk": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 8.52594411119097e-06,
+       "ece": 0.0020494767900097743,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      },
+      "typing": {
+       "n": 29,
+       "accuracy": 0.6206896551724138,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.6156330425969577,
+       "ece": 0.24903227111322662,
+       "confident_wrong": 0.20689655172413793,
+       "coverage": 0.5172413793103449,
+       "accuracy_when_decided": 0.5333333333333333,
+       "statuses": {
+        "observed": 15,
+        "unknown": 14
+       }
+      },
+      "speaking": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.004821281325122775,
+       "ece": 0.04271488181386274,
+       "confident_wrong": 0.0,
+       "coverage": 0.9655172413793104,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 28,
+        "unknown": 1
+       }
+      },
+      "movement": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.006132706817756571,
+       "ece": 0.040260244666743286,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      },
+      "other_person": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 7.984542331187256e-06,
+       "ece": 0.0019980668571379923,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      },
+      "door": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 1.9940121729745775e-05,
+       "ece": 0.0031222751377342206,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      }
+     }
+    },
+    "motion_failure": {
+     "window": [
+      52.943314864998136,
+      298.3618954349991
+     ],
+     "methods": {
+      "pramana": {
+       "at_desk": {
+        "n": 449,
+        "accuracy": 0.9888641425389755,
+        "balanced_accuracy": 0.9839856490541422,
+        "macro_f1": 0.9817777453105088,
+        "brier": 0.017038006879073288,
+        "ece": 0.007087500255852655,
+        "confident_wrong": 0.0066815144766146995,
+        "coverage": 1.0,
+        "accuracy_when_decided": 0.9888641425389755,
+        "statuses": {
+         "observed": 449
+        }
+       },
+       "typing": {
+        "n": 449,
+        "accuracy": 0.9242761692650334,
+        "balanced_accuracy": 0.9240406814744049,
+        "macro_f1": 0.9240406814744049,
+        "brier": 0.09353669189115467,
+        "ece": 0.046402029568651235,
+        "confident_wrong": 0.0200445434298441,
+        "coverage": 0.933184855233853,
+        "accuracy_when_decided": 0.9665871121718377,
+        "statuses": {
+         "observed": 419,
+         "unknown": 30
+        }
+       },
+       "speaking": {
+        "n": 449,
+        "accuracy": 0.9821826280623608,
+        "balanced_accuracy": 0.96875,
+        "macro_f1": 0.9777171215880893,
+        "brier": 0.04355931752588479,
+        "ece": 0.05270333507528379,
+        "confident_wrong": 0.008908685968819599,
+        "coverage": 0.9465478841870824,
+        "accuracy_when_decided": 0.9882352941176471,
+        "statuses": {
+         "observed": 425,
+         "unknown": 24
+        }
+       },
+       "movement": {
+        "n": 449,
+        "accuracy": 0.9821826280623608,
+        "balanced_accuracy": 0.9844585779517286,
+        "macro_f1": 0.982710432239194,
+        "brier": 0.02468753320265283,
+        "ece": 0.014735511763752764,
+        "confident_wrong": 0.004454342984409799,
+        "coverage": 0.9888641425389755,
+        "accuracy_when_decided": 0.990990990990991,
+        "statuses": {
+         "observed": 444,
+         "unknown": 5
+        }
+       },
+       "other_person": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 7.984542331187254e-06,
+        "ece": 0.0019980668571383253,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "observed": 449
+        }
+       },
+       "door": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 1.7756537337337654e-05,
+        "ece": 0.0029629573370504314,
+        "confident_wrong": 0.0,
+        "coverage": 1.0,
+        "accuracy_when_decided": 1.0,
+        "statuses": {
+         "observed": 449
+        }
+       }
+      },
+      "last_observation": {
+       "at_desk": {
+        "n": 449,
+        "accuracy": 0.9042316258351893,
+        "balanced_accuracy": 0.7440476190476191,
+        "macro_f1": 0.8001862871927555,
+        "brier": 0.1251815095027309,
+        "ece": 0.09625473323583167,
+        "confident_wrong": 0.0
+       },
+       "typing": {
+        "n": 449,
+        "accuracy": 0.8596881959910914,
+        "balanced_accuracy": 0.8660934638961866,
+        "macro_f1": 0.8590589982112695,
+        "brier": 0.2448876404452363,
+        "ece": 0.12477357637108633,
+        "confident_wrong": 0.004454342984409799
+       },
+       "speaking": {
+        "n": 449,
+        "accuracy": 0.955456570155902,
+        "balanced_accuracy": 0.921875,
+        "macro_f1": 0.9425213784627989,
+        "brier": 0.0740424190188409,
+        "ece": 0.029521414998238134,
+        "confident_wrong": 0.017817371937639197
+       },
+       "movement": {
+        "n": 449,
+        "accuracy": 0.8841870824053452,
+        "balanced_accuracy": 0.7088062622309198,
+        "macro_f1": 0.7756258234519104,
+        "brier": 0.23496671743475914,
+        "ece": 0.2187479175978551,
+        "confident_wrong": 0.0
+       },
+       "other_person": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 3.700887930648136e-05,
+        "ece": 0.004301678701768008,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 4.400017175413419e-05,
+        "ece": 0.003878619070464384,
+        "confident_wrong": 0.0
+       }
+      },
+      "equal_weight": {
+       "at_desk": {
+        "n": 449,
+        "accuracy": 0.9955456570155902,
+        "balanced_accuracy": 0.9972602739726028,
+        "macro_f1": 0.9927440206851972,
+        "brier": 0.08216052618144262,
+        "ece": 0.1307163961447423,
+        "confident_wrong": 0.0
+       },
+       "typing": {
+        "n": 449,
+        "accuracy": 0.8596881959910914,
+        "balanced_accuracy": 0.8660934638961866,
+        "macro_f1": 0.8590589982112695,
+        "brier": 0.2448876404452363,
+        "ece": 0.12477357637108633,
+        "confident_wrong": 0.004454342984409799
+       },
+       "speaking": {
+        "n": 449,
+        "accuracy": 0.955456570155902,
+        "balanced_accuracy": 0.921875,
+        "macro_f1": 0.9425213784627989,
+        "brier": 0.0740424190188409,
+        "ece": 0.029521414998238134,
+        "confident_wrong": 0.017817371937639197
+       },
+       "movement": {
+        "n": 449,
+        "accuracy": 0.9710467706013363,
+        "balanced_accuracy": 0.9409491193737769,
+        "macro_f1": 0.9605756130790191,
+        "brier": 0.10440284021321924,
+        "ece": 0.13959480594974713,
+        "confident_wrong": 0.0
+       },
+       "other_person": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 3.700887930648136e-05,
+        "ece": 0.004301678701768008,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 4.400017175413419e-05,
+        "ece": 0.003878619070464384,
+        "confident_wrong": 0.0
+       }
+      },
+      "full_input": {
+       "at_desk": {
+        "n": 449,
+        "accuracy": 0.8663697104677061,
+        "balanced_accuracy": 0.6703522504892367,
+        "macro_f1": 0.711439588688946,
+        "brier": 0.17815013730899332,
+        "ece": 0.08849766470756708,
+        "confident_wrong": 0.060133630289532294
+       },
+       "typing": {
+        "n": 449,
+        "accuracy": 0.9042316258351893,
+        "balanced_accuracy": 0.9072924130244407,
+        "macro_f1": 0.9042297256407585,
+        "brier": 0.13218285216692838,
+        "ece": 0.026097510397661946,
+        "confident_wrong": 0.024498886414253896
+       },
+       "speaking": {
+        "n": 449,
+        "accuracy": 0.9821826280623608,
+        "balanced_accuracy": 0.96875,
+        "macro_f1": 0.9777171215880893,
+        "brier": 0.04027126479817635,
+        "ece": 0.04437025218878622,
+        "confident_wrong": 0.013363028953229399
+       },
+       "movement": {
+        "n": 449,
+        "accuracy": 0.8106904231625836,
+        "balanced_accuracy": 0.53529028049576,
+        "macro_f1": 0.5762328953200738,
+        "brier": 0.3669392254268121,
+        "ece": 0.17323875915638898,
+        "confident_wrong": 0.17817371937639198
+       },
+       "other_person": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0050000000000000044,
+        "ece": 0.050000000000000266,
+        "confident_wrong": 0.0
+       },
+       "door": {
+        "n": 449,
+        "accuracy": 1.0,
+        "balanced_accuracy": null,
+        "macro_f1": null,
+        "brier": 0.0002000000000000001,
+        "ece": 0.010000000000000009,
+        "confident_wrong": 0.0
+       }
+      }
+     },
+     "status_errors": 0,
+     "recovery": {
+      "at_desk": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 8.52605540440168e-06,
+       "ece": 0.002049490727657366,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      },
+      "typing": {
+       "n": 29,
+       "accuracy": 0.5862068965517241,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.6390236408583858,
+       "ece": 0.24543000557253158,
+       "confident_wrong": 0.20689655172413793,
+       "coverage": 0.5172413793103449,
+       "accuracy_when_decided": 0.5333333333333333,
+       "statuses": {
+        "observed": 15,
+        "unknown": 14
+       }
+      },
+      "speaking": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.0025893731561373204,
+       "ece": 0.03525494687512021,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      },
+      "movement": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 0.0061327072797609326,
+       "ece": 0.04026028331655393,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      },
+      "other_person": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 7.984542331187256e-06,
+       "ece": 0.0019980668571379923,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      },
+      "door": {
+       "n": 29,
+       "accuracy": 1.0,
+       "balanced_accuracy": null,
+       "macro_f1": null,
+       "brier": 1.718571545558229e-05,
+       "ece": 0.0029313576594799384,
+       "confident_wrong": 0.0,
+       "coverage": 1.0,
+       "accuracy_when_decided": 1.0,
+       "statuses": {
+        "observed": 29
+       }
+      }
+     }
+    }
+   }
+  }
+ ],
+ "summary": {
+  "normal": {
+   "pramana": {
+    "at_desk": {
+     "n": 640.0,
+     "accuracy": 0.98984375,
+     "balanced_accuracy": 0.9739422747516273,
+     "macro_f1": 0.9774940376159849,
+     "brier": 0.01726304814685895,
+     "ece": 0.007552439102604625,
+     "confident_wrong": 0.0078125,
+     "coverage": 0.9984375,
+     "accuracy_when_decided": 0.9906103286384977
+    },
+    "typing": {
+     "n": 640.0,
+     "accuracy": 0.89609375,
+     "balanced_accuracy": 0.8967506164142304,
+     "macro_f1": 0.8960299755340682,
+     "brier": 0.13899349775543543,
+     "ece": 0.02596878529670678,
+     "confident_wrong": 0.0328125,
+     "coverage": 0.89375,
+     "accuracy_when_decided": 0.9429351481576598
+    },
+    "speaking": {
+     "n": 640.0,
+     "accuracy": 0.96875,
+     "balanced_accuracy": 0.921875,
+     "macro_f1": 0.9467074560848004,
+     "brier": 0.05812824183750216,
+     "ece": 0.03231606210502233,
+     "confident_wrong": 0.01875,
+     "coverage": 0.95703125,
+     "accuracy_when_decided": 0.9787001791312137
+    },
+    "movement": {
+     "n": 640.0,
+     "accuracy": 0.97265625,
+     "balanced_accuracy": 0.9476390579906204,
+     "macro_f1": 0.9337096136890077,
+     "brier": 0.04359250712084781,
+     "ece": 0.02316546284032343,
+     "confident_wrong": 0.017968750000000002,
+     "coverage": 0.99296875,
+     "accuracy_when_decided": 0.9779577081166742
+    },
+    "other_person": {
+     "n": 640.0,
+     "accuracy": 1.0,
+     "brier": 9.751749774542622e-06,
+     "ece": 0.002092622598275695,
+     "confident_wrong": 0.0,
+     "coverage": 1.0,
+     "accuracy_when_decided": 1.0
+    },
+    "door": {
+     "n": 640.0,
+     "accuracy": 1.0,
+     "brier": 1.7474992402373138e-05,
+     "ece": 0.0029486980961218046,
+     "confident_wrong": 0.0,
+     "coverage": 1.0,
+     "accuracy_when_decided": 1.0
+    }
+   },
+   "last_observation": {
+    "at_desk": {
+     "n": 640.0,
+     "accuracy": 0.9890625,
+     "balanced_accuracy": 0.9709660842754368,
+     "macro_f1": 0.9754263765786728,
+     "brier": 0.0668817626096563,
+     "ece": 0.11435754444567964,
+     "confident_wrong": 0.00078125
+    },
+    "typing": {
+     "n": 640.0,
+     "accuracy": 0.8414062499999999,
+     "balanced_accuracy": 0.8364790027787562,
+     "macro_f1": 0.8376945600520451,
+     "brier": 0.26315663996549293,
+     "ece": 0.12203613509657521,
+     "confident_wrong": 0.00390625
+    },
+    "speaking": {
+     "n": 640.0,
+     "accuracy": 0.9546875,
+     "balanced_accuracy": 0.88818359375,
+     "macro_f1": 0.921880204958621,
+     "brier": 0.07384885035701438,
+     "ece": 0.03246441978608115,
+     "confident_wrong": 0.02109375
+    },
+    "movement": {
+     "n": 640.0,
+     "accuracy": 0.9484375,
+     "balanced_accuracy": 0.8416179090007215,
+     "macro_f1": 0.8648276322228137,
+     "brier": 0.15010912522239836,
+     "ece": 0.16114631828327936,
+     "confident_wrong": 0.00234375
+    },
+    "other_person": {
+     "n": 640.0,
+     "accuracy": 0.99921875,
+     "brier": 0.0008113237854931593,
+     "ece": 0.006115710760110771,
+     "confident_wrong": 0.0
+    },
+    "door": {
+     "n": 640.0,
+     "accuracy": 1.0,
+     "brier": 3.6140476620445005e-05,
+     "ece": 0.003795025217203485,
+     "confident_wrong": 0.0
+    }
+   },
+   "equal_weight": {
+    "at_desk": {
+     "n": 640.0,
+     "accuracy": 0.9890625,
+     "balanced_accuracy": 0.9709660842754368,
+     "macro_f1": 0.9754263765786728,
+     "brier": 0.0668817626096563,
+     "ece": 0.11435754444567964,
+     "confident_wrong": 0.00078125
+    },
+    "typing": {
+     "n": 640.0,
+     "accuracy": 0.8414062499999999,
+     "balanced_accuracy": 0.8364790027787562,
+     "macro_f1": 0.8376945600520451,
+     "brier": 0.26315663996549293,
+     "ece": 0.12203613509657521,
+     "confident_wrong": 0.00390625
+    },
+    "speaking": {
+     "n": 640.0,
+     "accuracy": 0.9546875,
+     "balanced_accuracy": 0.88818359375,
+     "macro_f1": 0.921880204958621,
+     "brier": 0.07384885035701438,
+     "ece": 0.03246441978608115,
+     "confident_wrong": 0.02109375
+    },
+    "movement": {
+     "n": 640.0,
+     "accuracy": 0.9484375,
+     "balanced_accuracy": 0.8416179090007215,
+     "macro_f1": 0.8648276322228137,
+     "brier": 0.15010912522239836,
+     "ece": 0.16114631828327936,
+     "confident_wrong": 0.00234375
+    },
+    "other_person": {
+     "n": 640.0,
+     "accuracy": 0.99921875,
+     "brier": 0.0008113237854931593,
+     "ece": 0.006115710760110771,
+     "confident_wrong": 0.0
+    },
+    "door": {
+     "n": 640.0,
+     "accuracy": 1.0,
+     "brier": 3.6140476620445005e-05,
+     "ece": 0.003795025217203485,
+     "confident_wrong": 0.0
+    }
+   },
+   "full_input": {
+    "at_desk": {
+     "n": 640.0,
+     "accuracy": 0.97109375,
+     "balanced_accuracy": 0.9479916067146283,
+     "macro_f1": 0.9379627310669943,
+     "brier": 0.04681103767162646,
+     "ece": 0.012677377465615754,
+     "confident_wrong": 0.015625
+    },
+    "typing": {
+     "n": 640.0,
+     "accuracy": 0.86640625,
+     "balanced_accuracy": 0.8661842980705257,
+     "macro_f1": 0.8661143570650052,
+     "brier": 0.21114612810509975,
+     "ece": 0.0327499684025003,
+     "confident_wrong": 0.053125
+    },
+    "speaking": {
+     "n": 640.0,
+     "accuracy": 0.9734375,
+     "balanced_accuracy": 0.94677734375,
+     "macro_f1": 0.9571464342948718,
+     "brier": 0.0616705099473869,
+     "ece": 0.04530582835081054,
+     "confident_wrong": 0.01875
+    },
+    "movement": {
+     "n": 640.0,
+     "accuracy": 0.8984375,
+     "balanced_accuracy": 0.7295612373737373,
+     "macro_f1": 0.7039838021725433,
+     "brier": 0.1846876950624672,
+     "ece": 0.06357609575533367,
+     "confident_wrong": 0.07968750000000001
+    },
+    "other_person": {
+     "n": 640.0,
+     "accuracy": 1.0,
+     "brier": 0.0050000000000000044,
+     "ece": 0.050000000000000044,
+     "confident_wrong": 0.0
+    },
+    "door": {
+     "n": 640.0,
+     "accuracy": 1.0,
+     "brier": 0.00020000000000000015,
+     "ece": 0.010000000000000009,
+     "confident_wrong": 0.0
+    }
+   },
+   "status_errors": 0
+  },
+  "camera_failure": {
+   "pramana": {
+    "at_desk": {
+     "n": 448.5,
+     "accuracy": 0.9665625994272988,
+     "balanced_accuracy": 0.9496562797932661,
+     "macro_f1": 0.9457405832235006,
+     "brier": 0.050781329244632425,
+     "ece": 0.018464637209946268,
+     "confident_wrong": 0.022296571746738783,
+     "coverage": 0.9955456570155903,
+     "accuracy_when_decided": 0.9697532102728732
+    },
+    "typing": {
+     "n": 448.5,
+     "accuracy": 0.9475769567292396,
+     "balanced_accuracy": 0.9502699706786812,
+     "macro_f1": 0.9475476928625253,
+     "brier": 0.08754006870456103,
+     "ece": 0.058600470059915866,
+     "confident_wrong": 0.015625,
+     "coverage": 0.9275373846643334,
+     "accuracy_when_decided": 0.9663461538461539
+    },
+    "speaking": {
+     "n": 448.5,
+     "accuracy": 0.9553770283168947,
+     "balanced_accuracy": 0.921875,
+     "macro_f1": 0.941239513174997,
+     "brier": 0.08172564172810876,
+     "ece": 0.03443005475113255,
+     "confident_wrong": 0.026775771555838372,
+     "coverage": 0.9386757278078268,
+     "accuracy_when_decided": 0.9689377909437156
+    },
+    "movement": {
+     "n": 448.5,
+     "accuracy": 0.8329422526248806,
+     "balanced_accuracy": 0.8789245571779818,
+     "macro_f1": 0.9115378123365522,
+     "brier": 0.23044732829340053,
+     "ece": 0.11415660368053271,
+     "confident_wrong": 0.09800797406936047,
+     "coverage": 0.9242637408526886,
+     "accuracy_when_decided": 0.8662849857893075
+    },
+    "other_person": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0042701242195305284,
+     "ece": 0.04558307238065229,
+     "confident_wrong": 0.0,
+     "coverage": 1.0,
+     "accuracy_when_decided": 1.0
+    },
+    "door": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 1.7566800236043565e-05,
+     "ece": 0.0029535462339893015,
+     "confident_wrong": 0.0,
+     "coverage": 1.0,
+     "accuracy_when_decided": 1.0
+    }
+   },
+   "last_observation": {
+    "at_desk": {
+     "n": 448.5,
+     "accuracy": 0.855057369551384,
+     "balanced_accuracy": 0.6153846153846154,
+     "macro_f1": 0.6444204034151013,
+     "brier": 0.14202621806801807,
+     "ece": 0.09879435199331116,
+     "confident_wrong": 0.002232142857142857
+    },
+    "typing": {
+     "n": 448.5,
+     "accuracy": 0.837212655106586,
+     "balanced_accuracy": 0.8442790706774668,
+     "macro_f1": 0.8358912175174305,
+     "brier": 0.2849500778902312,
+     "ece": 0.145451166541386,
+     "confident_wrong": 0.0
+    },
+    "speaking": {
+     "n": 448.5,
+     "accuracy": 0.9364336422208082,
+     "balanced_accuracy": 0.888671875,
+     "macro_f1": 0.9153600262203987,
+     "brier": 0.10390418964893453,
+     "ece": 0.04574846569622401,
+     "confident_wrong": 0.030114043111676744
+    },
+    "movement": {
+     "n": 448.5,
+     "accuracy": 0.8260743119630927,
+     "balanced_accuracy": 0.5448774399116865,
+     "macro_f1": 0.5343755060986739,
+     "brier": 0.19537627642503552,
+     "ece": 0.1373266592719249,
+     "confident_wrong": 0.0
+    },
+    "other_person": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0002419538251386915,
+     "ece": 0.00618877455894945,
+     "confident_wrong": 0.0
+    },
+    "door": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 3.986251573628109e-05,
+     "ece": 0.003834611942437449,
+     "confident_wrong": 0.0
+    }
+   },
+   "equal_weight": {
+    "at_desk": {
+     "n": 448.5,
+     "accuracy": 0.9777059139357303,
+     "balanced_accuracy": 0.9610918761603693,
+     "macro_f1": 0.9632411808289991,
+     "brier": 0.09368426167245038,
+     "ece": 0.12153809779280852,
+     "confident_wrong": 0.0011160714285714285
+    },
+    "typing": {
+     "n": 448.5,
+     "accuracy": 0.8461362551702196,
+     "balanced_accuracy": 0.8527447075222069,
+     "macro_f1": 0.8451694345247549,
+     "brier": 0.21894666689581438,
+     "ece": 0.022035271185944685,
+     "confident_wrong": 0.05463530066815145
+    },
+    "speaking": {
+     "n": 448.5,
+     "accuracy": 0.9364336422208082,
+     "balanced_accuracy": 0.888671875,
+     "macro_f1": 0.9153600262203987,
+     "brier": 0.10390418964893453,
+     "ece": 0.04574846569622401,
+     "confident_wrong": 0.030114043111676744
+    },
+    "movement": {
+     "n": 448.5,
+     "accuracy": 0.9108758550747693,
+     "balanced_accuracy": 0.8947902554066938,
+     "macro_f1": 0.9294882015783827,
+     "brier": 0.19625764231782017,
+     "ece": 0.15556363912877352,
+     "confident_wrong": 0.0
+    },
+    "other_person": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0050000000000000044,
+     "ece": 0.05000000000000021,
+     "confident_wrong": 0.0
+    },
+    "door": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 3.986251573628109e-05,
+     "ece": 0.003834611942437449,
+     "confident_wrong": 0.0
+    }
+   },
+   "full_input": {
+    "at_desk": {
+     "n": 448.5,
+     "accuracy": 0.8483435412026725,
+     "balanced_accuracy": 0.6044031311154598,
+     "macro_f1": 0.6025033557239885,
+     "brier": 0.26759243775601066,
+     "ece": 0.12597593873042184,
+     "confident_wrong": 0.12827115812917594
+    },
+    "typing": {
+     "n": 448.5,
+     "accuracy": 0.8506278833916641,
+     "balanced_accuracy": 0.8561514723404025,
+     "macro_f1": 0.8501694792501051,
+     "brier": 0.20884534302396135,
+     "ece": 0.03477958005156329,
+     "confident_wrong": 0.05797357222398982
+    },
+    "speaking": {
+     "n": 448.5,
+     "accuracy": 0.9676538140311803,
+     "balanced_accuracy": 0.943359375,
+     "macro_f1": 0.958575623915685,
+     "brier": 0.07816696956464331,
+     "ece": 0.06005013031163475,
+     "confident_wrong": 0.027886871619471842
+    },
+    "movement": {
+     "n": 448.5,
+     "accuracy": 0.7971136255170219,
+     "balanced_accuracy": 0.5660187415324401,
+     "macro_f1": 0.5825135805262128,
+     "brier": 0.33236652643170617,
+     "ece": 0.08983433207376137,
+     "confident_wrong": 0.10706828666878779
+    },
+    "other_person": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0050000000000000044,
+     "ece": 0.05000000000000021,
+     "confident_wrong": 0.0
+    },
+    "door": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0002000000000000001,
+     "ece": 0.009999999999999953,
+     "confident_wrong": 0.0
+    }
+   },
+   "status_errors": 0
+  },
+  "audio_failure": {
+   "pramana": {
+    "at_desk": {
+     "n": 448.5,
+     "accuracy": 0.9843874284123448,
+     "balanced_accuracy": 0.9697858648201114,
+     "macro_f1": 0.9740156145931682,
+     "brier": 0.02769067712353311,
+     "ece": 0.01219004159958308,
+     "confident_wrong": 0.013385400095450207,
+     "coverage": 0.9977703428253262,
+     "accuracy_when_decided": 0.9854686001917545
+    },
+    "typing": {
+     "n": 448.5,
+     "accuracy": 0.677815781100859,
+     "balanced_accuracy": 0.6628717958059585,
+     "macro_f1": 0.6435554835724933,
+     "brier": 0.48909021635668054,
+     "ece": 0.1837572701615896,
+     "confident_wrong": 0.2965419185491569,
+     "coverage": 0.9197099705695195,
+     "accuracy_when_decided": 0.6688873731374878
+    },
+    "speaking": {
+     "n": 448.5,
+     "accuracy": 0.7146038816417435,
+     "balanced_accuracy": 0.5,
+     "macro_f1": 0.4167748917748918,
+     "brier": 0.4153335947447222,
+     "ece": 0.07906797337590792,
+     "confident_wrong": 0.0,
+     "coverage": 0.017837257397391025,
+     "accuracy_when_decided": 1.0
+    },
+    "movement": {
+     "n": 448.5,
+     "accuracy": 0.9799256283805282,
+     "balanced_accuracy": 0.9693317527221637,
+     "macro_f1": 0.9747954597206134,
+     "brier": 0.032737010812308454,
+     "ece": 0.013842801906283932,
+     "confident_wrong": 0.014501471524021635,
+     "coverage": 0.9933135141584474,
+     "accuracy_when_decided": 0.9831737794125057
+    },
+    "other_person": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 9.516050691279826e-06,
+     "ece": 0.0021077623151516955,
+     "confident_wrong": 0.0,
+     "coverage": 1.0,
+     "accuracy_when_decided": 1.0
+    },
+    "door": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 6.787863290799258e-05,
+     "ece": 0.005824076035537196,
+     "confident_wrong": 0.0,
+     "coverage": 1.0,
+     "accuracy_when_decided": 1.0
+    }
+   },
+   "last_observation": {
+    "at_desk": {
+     "n": 448.5,
+     "accuracy": 0.9765798997772829,
+     "balanced_accuracy": 0.9420806362587185,
+     "macro_f1": 0.9597172241344021,
+     "brier": 0.07889987636730234,
+     "ece": 0.0929403089583376,
+     "confident_wrong": 0.0033482142857142855
+    },
+    "typing": {
+     "n": 448.5,
+     "accuracy": 0.616598393254852,
+     "balanced_accuracy": 0.5945794691397506,
+     "macro_f1": 0.5062540382948546,
+     "brier": 0.5072726827070067,
+     "ece": 0.20619474705327223,
+     "confident_wrong": 0.0546875
+    },
+    "speaking": {
+     "n": 448.5,
+     "accuracy": 0.7146038816417435,
+     "balanced_accuracy": 0.5,
+     "macro_f1": 0.4167748917748918,
+     "brier": 0.5526411358482151,
+     "ece": 0.2687232665746373,
+     "confident_wrong": 0.2853961183582564
+    },
+    "movement": {
+     "n": 448.5,
+     "accuracy": 0.9062698854597518,
+     "balanced_accuracy": 0.7522912589693411,
+     "macro_f1": 0.7547833497568518,
+     "brier": 0.12548544125698652,
+     "ece": 0.13833186695609684,
+     "confident_wrong": 0.0011160714285714285
+    },
+    "other_person": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0002419538251386915,
+     "ece": 0.00618877455894945,
+     "confident_wrong": 0.0
+    },
+    "door": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 2.7412521678087774e-05,
+     "ece": 0.003702196758553211,
+     "confident_wrong": 0.0
+    }
+   },
+   "equal_weight": {
+    "at_desk": {
+     "n": 448.5,
+     "accuracy": 0.992189985682469,
+     "balanced_accuracy": 0.9837473029253851,
+     "macro_f1": 0.9869822527397674,
+     "brier": 0.030314079854632994,
+     "ece": 0.04855827424709819,
+     "confident_wrong": 0.004461800031816735
+    },
+    "typing": {
+     "n": 448.5,
+     "accuracy": 0.4570623210308622,
+     "balanced_accuracy": 0.4833706427886153,
+     "macro_f1": 0.31529752377611353,
+     "brier": 0.4633009248243324,
+     "ece": 0.18888698451293837,
+     "confident_wrong": 0.025659700127266944
+    },
+    "speaking": {
+     "n": 448.5,
+     "accuracy": 0.7146038816417435,
+     "balanced_accuracy": 0.5,
+     "macro_f1": 0.4167748917748918,
+     "brier": 0.4224753420299079,
+     "ece": 0.08539611835825656,
+     "confident_wrong": 0.2853961183582564
+    },
+    "movement": {
+     "n": 448.5,
+     "accuracy": 0.9799206570155903,
+     "balanced_accuracy": 0.9647492347834814,
+     "macro_f1": 0.975816516726899,
+     "brier": 0.11496301967260886,
+     "ece": 0.14612094845028561,
+     "confident_wrong": 0.002229657174673878
+    },
+    "other_person": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0002419538251386915,
+     "ece": 0.00618877455894945,
+     "confident_wrong": 0.0
+    },
+    "door": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0002000000000000001,
+     "ece": 0.009999999999999953,
+     "confident_wrong": 0.0
+    }
+   },
+   "full_input": {
+    "at_desk": {
+     "n": 448.5,
+     "accuracy": 0.9710368278714604,
+     "balanced_accuracy": 0.9317822018164484,
+     "macro_f1": 0.9490491759189474,
+     "brier": 0.05177332049656383,
+     "ece": 0.02123261430143733,
+     "confident_wrong": 0.011145800190900414
+    },
+    "typing": {
+     "n": 448.5,
+     "accuracy": 0.7023320672923958,
+     "balanced_accuracy": 0.6859899116042526,
+     "macro_f1": 0.6642744342771514,
+     "brier": 0.44383605860453573,
+     "ece": 0.15082938611926436,
+     "confident_wrong": 0.1659739898186446
+    },
+    "speaking": {
+     "n": 448.5,
+     "accuracy": 0.7023544384346165,
+     "balanced_accuracy": 0.4984788746105919,
+     "macro_f1": 0.4316814720249652,
+     "brier": 0.4001940706247614,
+     "ece": 0.11735016488763642,
+     "confident_wrong": 0.10267857142857142
+    },
+    "movement": {
+     "n": 448.5,
+     "accuracy": 0.8975351972637607,
+     "balanced_accuracy": 0.7399342666465953,
+     "macro_f1": 0.7509091606384763,
+     "brier": 0.19923898416532382,
+     "ece": 0.0976785807788057,
+     "confident_wrong": 0.09912155981546293
+    },
+    "other_person": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0050000000000000044,
+     "ece": 0.05000000000000021,
+     "confident_wrong": 0.0
+    },
+    "door": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0002000000000000001,
+     "ece": 0.009999999999999953,
+     "confident_wrong": 0.0
+    }
+   },
+   "status_errors": 0
+  },
+  "motion_failure": {
+   "pramana": {
+    "at_desk": {
+     "n": 448.5,
+     "accuracy": 0.9843874284123448,
+     "balanced_accuracy": 0.9674964875307341,
+     "macro_f1": 0.9738524928859553,
+     "brier": 0.025080321560815015,
+     "ece": 0.0061811690081684766,
+     "confident_wrong": 0.010037185809735921,
+     "coverage": 0.9977678571428572,
+     "accuracy_when_decided": 0.9854634614040169
+    },
+    "typing": {
+     "n": 448.5,
+     "accuracy": 0.902986298918231,
+     "balanced_accuracy": 0.90323796145994,
+     "macro_f1": 0.9028021682602847,
+     "brier": 0.12347294104625442,
+     "ece": 0.041442819335297074,
+     "confident_wrong": 0.030111557429207764,
+     "coverage": 0.9119049276169264,
+     "accuracy_when_decided": 0.946952703955593
+    },
+    "speaking": {
+     "n": 448.5,
+     "accuracy": 0.9553770283168947,
+     "balanced_accuracy": 0.921875,
+     "macro_f1": 0.941239513174997,
+     "brier": 0.08172564172810876,
+     "ece": 0.03443005475113255,
+     "confident_wrong": 0.026775771555838372,
+     "coverage": 0.9386757278078268,
+     "accuracy_when_decided": 0.9689377909437156
+    },
+    "movement": {
+     "n": 448.5,
+     "accuracy": 0.8839484568883232,
+     "balanced_accuracy": 0.733987530734106,
+     "macro_f1": 0.736480564309012,
+     "brier": 0.20013186885115616,
+     "ece": 0.0983967599486327,
+     "confident_wrong": 0.10044145720649061,
+     "coverage": 0.9888517141266306,
+     "accuracy_when_decided": 0.8916580237121998
+    },
+    "other_person": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 9.516050691279826e-06,
+     "ece": 0.0021077623151516955,
+     "confident_wrong": 0.0,
+     "coverage": 1.0,
+     "accuracy_when_decided": 1.0
+    },
+    "door": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 1.7566800236043565e-05,
+     "ece": 0.0029535462339893015,
+     "confident_wrong": 0.0,
+     "coverage": 1.0,
+     "accuracy_when_decided": 1.0
+    }
+   },
+   "last_observation": {
+    "at_desk": {
+     "n": 448.5,
+     "accuracy": 0.8583658129175946,
+     "balanced_accuracy": 0.6220238095238095,
+     "macro_f1": 0.6242310746308606,
+     "brier": 0.16728617903290624,
+     "ece": 0.11533866146791207,
+     "confident_wrong": 0.010044642857142858
+    },
+    "typing": {
+     "n": 448.5,
+     "accuracy": 0.8349780265669742,
+     "balanced_accuracy": 0.842284819572014,
+     "macro_f1": 0.8335148145068138,
+     "brier": 0.2677403524670411,
+     "ece": 0.10996488441796533,
+     "confident_wrong": 0.005575385777919185
+    },
+    "speaking": {
+     "n": 448.5,
+     "accuracy": 0.9364336422208082,
+     "balanced_accuracy": 0.888671875,
+     "macro_f1": 0.9153600262203987,
+     "brier": 0.10390418964893453,
+     "ece": 0.04574846569622401,
+     "confident_wrong": 0.030114043111676744
+    },
+    "movement": {
+     "n": 448.5,
+     "accuracy": 0.8461113983455297,
+     "balanced_accuracy": 0.6030295047418335,
+     "macro_f1": 0.6118228127160542,
+     "brier": 0.2491971207304282,
+     "ece": 0.17845700697059055,
+     "confident_wrong": 0.0
+    },
+    "other_person": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0002419538251386915,
+     "ece": 0.00618877455894945,
+     "confident_wrong": 0.0
+    },
+    "door": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 3.986251573628109e-05,
+     "ece": 0.003834611942437449,
+     "confident_wrong": 0.0
+    }
+   },
+   "equal_weight": {
+    "at_desk": {
+     "n": 448.5,
+     "accuracy": 0.9229960427935093,
+     "balanced_accuracy": 0.8060935069496713,
+     "macro_f1": 0.81860054995858,
+     "brier": 0.12284592812570388,
+     "ece": 0.11087745020794454,
+     "confident_wrong": 0.0
+    },
+    "typing": {
+     "n": 448.5,
+     "accuracy": 0.8349780265669742,
+     "balanced_accuracy": 0.842284819572014,
+     "macro_f1": 0.8335148145068138,
+     "brier": 0.2677403524670411,
+     "ece": 0.10996488441796533,
+     "confident_wrong": 0.005575385777919185
+    },
+    "speaking": {
+     "n": 448.5,
+     "accuracy": 0.9364336422208082,
+     "balanced_accuracy": 0.888671875,
+     "macro_f1": 0.9153600262203987,
+     "brier": 0.10390418964893453,
+     "ece": 0.04574846569622401,
+     "confident_wrong": 0.030114043111676744
+    },
+    "movement": {
+     "n": 448.5,
+     "accuracy": 0.8772644567292396,
+     "balanced_accuracy": 0.711545988258317,
+     "macro_f1": 0.7064476003539425,
+     "brier": 0.17935553245229974,
+     "ece": 0.1405283173543033,
+     "confident_wrong": 0.0011160714285714285
+    },
+    "other_person": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0002419538251386915,
+     "ece": 0.00618877455894945,
+     "confident_wrong": 0.0
+    },
+    "door": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 3.986251573628109e-05,
+     "ece": 0.003834611942437449,
+     "confident_wrong": 0.0
+    }
+   },
+   "full_input": {
+    "at_desk": {
+     "n": 448.5,
+     "accuracy": 0.9276044980909959,
+     "balanced_accuracy": 0.8225845501530433,
+     "macro_f1": 0.846434050448606,
+     "brier": 0.10869442910540156,
+     "ece": 0.06381131193888728,
+     "confident_wrong": 0.03453110085905186
+    },
+    "typing": {
+     "n": 448.5,
+     "accuracy": 0.8795711700604518,
+     "balanced_accuracy": 0.8832312720702633,
+     "macro_f1": 0.8794888022354801,
+     "brier": 0.17727094372969,
+     "ece": 0.029881486526420906,
+     "confident_wrong": 0.039035157492841234
+    },
+    "speaking": {
+     "n": 448.5,
+     "accuracy": 0.9698859568883232,
+     "balanced_accuracy": 0.947265625,
+     "macro_f1": 0.9616084759576669,
+     "brier": 0.07015416887002084,
+     "ece": 0.047854753515537925,
+     "confident_wrong": 0.027886871619471842
+    },
+    "movement": {
+     "n": 448.5,
+     "accuracy": 0.8941844972955775,
+     "balanced_accuracy": 0.7539088765116162,
+     "macro_f1": 0.7793222681720017,
+     "brier": 0.20744511221930192,
+     "ece": 0.10080103554323756,
+     "confident_wrong": 0.09578328825962457
+    },
+    "other_person": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0050000000000000044,
+     "ece": 0.05000000000000021,
+     "confident_wrong": 0.0
+    },
+    "door": {
+     "n": 448.5,
+     "accuracy": 1.0,
+     "brier": 0.0002000000000000001,
+     "ece": 0.009999999999999953,
+     "confident_wrong": 0.0
+    }
+   },
+   "status_errors": 0
+  }
+ },
+ "calibration": {
+  "normal": {
+   "temperature": 0.9274214704149027,
+   "fold_temperatures": {
+    "20261203-194608-s2": 0.7911641207281664,
+    "20261203-195207-s3": 1.0448045793649412
+   },
+   "before": {
+    "n": 7680,
+    "ece": 0.007874452877122021,
+    "brier": 0.04300075360047021,
+    "bins": [
+     {
+      "lo": 0.3,
+      "hi": 0.4,
+      "n": 1,
+      "confidence": 0.3749693495867099,
+      "accuracy": 0.0
+     },
+     {
+      "lo": 0.4,
+      "hi": 0.5,
+      "n": 2,
+      "confidence": 0.44158706550785837,
+      "accuracy": 0.0
+     },
+     {
+      "lo": 0.5,
+      "hi": 0.6,
+      "n": 82,
+      "confidence": 0.5436464288554042,
+      "accuracy": 0.4146341463414634
+     },
+     {
+      "lo": 0.6,
+      "hi": 0.7,
+      "n": 84,
+      "confidence": 0.6536460753522072,
+      "accuracy": 0.5952380952380952
+     },
+     {
+      "lo": 0.7,
+      "hi": 0.8,
+      "n": 148,
+      "confidence": 0.7539698991472032,
+      "accuracy": 0.75
+     },
+     {
+      "lo": 0.8,
+      "hi": 0.9,
+      "n": 337,
+      "confidence": 0.8605783626972502,
+      "accuracy": 0.8961424332344213
+     },
+     {
+      "lo": 0.9,
+      "hi": 1.0,
+      "n": 7026,
+      "confidence": 0.9864560574615495,
+      "accuracy": 0.99089097637347
+     }
+    ]
+   },
+   "after": {
+    "n": 7680,
+    "ece": 0.004365190074238194,
+    "brier": 0.04366804576156106,
+    "bins": [
+     {
+      "lo": 0.3,
+      "hi": 0.4,
+      "n": 1,
+      "confidence": 0.37332986107139443,
+      "accuracy": 0.0
+     },
+     {
+      "lo": 0.4,
+      "hi": 0.5,
+      "n": 2,
+      "confidence": 0.43813671498823825,
+      "accuracy": 0.0
+     },
+     {
+      "lo": 0.5,
+      "hi": 0.6,
+      "n": 76,
+      "confidence": 0.5452687070620277,
+      "accuracy": 0.4342105263157895
+     },
+     {
+      "lo": 0.6,
+      "hi": 0.7,
+      "n": 75,
+      "confidence": 0.6570306209371694,
+      "accuracy": 0.5333333333333333
+     },
+     {
+      "lo": 0.7,
+      "hi": 0.8,
+      "n": 121,
+      "confidence": 0.7546979915258797,
+      "accuracy": 0.768595041322314
+     },
+     {
+      "lo": 0.8,
+      "hi": 0.9,
+      "n": 286,
+      "confidence": 0.8635342588864116,
+      "accuracy": 0.8601398601398601
+     },
+     {
+      "lo": 0.9,
+      "hi": 1.0,
+      "n": 7119,
+      "confidence": 0.9882139349479959,
+      "accuracy": 0.9898862199747156
+     }
+    ]
+   }
+  },
+  "camera_failure": {
+   "temperature": 0.9274214704149027,
+   "fold_temperatures": {
+    "20261203-194608-s2": 1.0041126233776225,
+    "20261203-195207-s3": 0.8565877609359298
+   },
+   "before": {
+    "n": 5382,
+    "ece": 0.015227459907556121,
+    "brier": 0.07582140066214511,
+    "bins": [
+     {
+      "lo": 0.3,
+      "hi": 0.4,
+      "n": 2,
+      "confidence": 0.3834157577927152,
+      "accuracy": 1.0
+     },
+     {
+      "lo": 0.4,
+      "hi": 0.5,
+      "n": 3,
+      "confidence": 0.4768958024968397,
+      "accuracy": 0.3333333333333333
+     },
+     {
+      "lo": 0.5,
+      "hi": 0.6,
+      "n": 71,
+      "confidence": 0.548040822201526,
+      "accuracy": 0.4225352112676056
+     },
+     {
+      "lo": 0.6,
+      "hi": 0.7,
+      "n": 82,
+      "confidence": 0.6540193123028862,
+      "accuracy": 0.5975609756097561
+     },
+     {
+      "lo": 0.7,
+      "hi": 0.8,
+      "n": 135,
+      "confidence": 0.7541703651732051,
+      "accuracy": 0.6666666666666666
+     },
+     {
+      "lo": 0.8,
+      "hi": 0.9,
+      "n": 410,
+      "confidence": 0.8599382098763659,
+      "accuracy": 0.824390243902439
+     },
+     {
+      "lo": 0.9,
+      "hi": 1.0,
+      "n": 4679,
+      "confidence": 0.9755584129092276,
+      "accuracy": 0.984184654840778
+     }
+    ]
+   },
+   "after": {
+    "n": 5382,
+    "ece": 0.0063815464060381485,
+    "brier": 0.07701973842761797,
+    "bins": [
+     {
+      "lo": 0.3,
+      "hi": 0.4,
+      "n": 1,
+      "confidence": 0.38056773247217246,
+      "accuracy": 1.0
+     },
+     {
+      "lo": 0.4,
+      "hi": 0.5,
+      "n": 4,
+      "confidence": 0.4680976758197697,
+      "accuracy": 0.5
+     },
+     {
+      "lo": 0.5,
+      "hi": 0.6,
+      "n": 64,
+      "confidence": 0.5513326526728225,
+      "accuracy": 0.4375
+     },
+     {
+      "lo": 0.6,
+      "hi": 0.7,
+      "n": 70,
+      "confidence": 0.6535384270683235,
+      "accuracy": 0.5285714285714286
+     },
+     {
+      "lo": 0.7,
+      "hi": 0.8,
+      "n": 119,
+      "confidence": 0.7493656585734022,
+      "accuracy": 0.6638655462184874
+     },
+     {
+      "lo": 0.8,
+      "hi": 0.9,
+      "n": 340,
+      "confidence": 0.8584692541103105,
+      "accuracy": 0.8441176470588235
+     },
+     {
+      "lo": 0.9,
+      "hi": 1.0,
+      "n": 4784,
+      "confidence": 0.9789948582273129,
+      "accuracy": 0.9784698996655519
+     }
+    ]
+   }
+  },
+  "audio_failure": {
+   "temperature": 1.2743780133739282,
+   "fold_temperatures": {
+    "20261203-194608-s2": 1.224744871391589,
+    "20261203-195207-s3": 1.3797600023333425
+   },
+   "before": {
+    "n": 5382,
+    "ece": 0.040494532052462784,
+    "brier": 0.1608150368423824,
+    "bins": [
+     {
+      "lo": 0.4,
+      "hi": 0.5,
+      "n": 2,
+      "confidence": 0.4624443764908166,
+      "accuracy": 0.5
+     },
+     {
+      "lo": 0.5,
+      "hi": 0.6,
+      "n": 25,
+      "confidence": 0.5496849222928621,
+      "accuracy": 0.56
+     },
+     {
+      "lo": 0.6,
+      "hi": 0.7,
+      "n": 27,
+      "confidence": 0.655098645247997,
+      "accuracy": 0.6666666666666666
+     },
+     {
+      "lo": 0.7,
+      "hi": 0.8,
+      "n": 922,
+      "confidence": 0.7810837612324614,
+      "accuracy": 0.7125813449023861
+     },
+     {
+      "lo": 0.8,
+      "hi": 0.9,
+      "n": 649,
+      "confidence": 0.8299697578691697,
+      "accuracy": 0.6271186440677966
+     },
+     {
+      "lo": 0.9,
+      "hi": 1.0,
+      "n": 3757,
+      "confidence": 0.9929429454418242,
+      "accuracy": 0.9869576789992015
+     }
+    ]
+   },
+   "after": {
+    "n": 5382,
+    "ece": 0.03282154834637489,
+    "brier": 0.15406959673647821,
+    "bins": [
+     {
+      "lo": 0.4,
+      "hi": 0.5,
+      "n": 4,
+      "confidence": 0.4572793338508558,
+      "accuracy": 0.25
+     },
+     {
+      "lo": 0.5,
+      "hi": 0.6,
+      "n": 30,
+      "confidence": 0.5501840316423078,
+      "accuracy": 0.6333333333333333
+     },
+     {
+      "lo": 0.6,
+      "hi": 0.7,
+      "n": 37,
+      "confidence": 0.6533489463155937,
+      "accuracy": 0.7567567567567568
+     },
+     {
+      "lo": 0.7,
+      "hi": 0.8,
+      "n": 1506,
+      "confidence": 0.7435332000201427,
+      "accuracy": 0.6799468791500664
+     },
+     {
+      "lo": 0.8,
+      "hi": 0.9,
+      "n": 94,
+      "confidence": 0.8502402923378437,
+      "accuracy": 0.5319148936170213
+     },
+     {
+      "lo": 0.9,
+      "hi": 1.0,
+      "n": 3711,
+      "confidence": 0.9806488005611317,
+      "accuracy": 0.9924548639180814
+     }
+    ]
+   }
+  },
+  "motion_failure": {
+   "temperature": 1.1312024797460702,
+   "fold_temperatures": {
+    "20261203-194608-s2": 0.7911641207281664,
+    "20261203-195207-s3": 1.3797600023333425
+   },
+   "before": {
+    "n": 5382,
+    "ece": 0.011503481399122297,
+    "brier": 0.071692896005196,
+    "bins": [
+     {
+      "lo": 0.4,
+      "hi": 0.5,
+      "n": 2,
+      "confidence": 0.46581860727407315,
+      "accuracy": 0.0
+     },
+     {
+      "lo": 0.5,
+      "hi": 0.6,
+      "n": 50,
+      "confidence": 0.5455312385112889,
+      "accuracy": 0.4
+     },
+     {
+      "lo": 0.6,
+      "hi": 0.7,
+      "n": 65,
+      "confidence": 0.6546908158746299,
+      "accuracy": 0.5692307692307692
+     },
+     {
+      "lo": 0.7,
+      "hi": 0.8,
+      "n": 114,
+      "confidence": 0.756273213720705,
+      "accuracy": 0.6929824561403509
+     },
+     {
+      "lo": 0.8,
+      "hi": 0.9,
+      "n": 267,
+      "confidence": 0.8615643603233614,
+      "accuracy": 0.8314606741573034
+     },
+     {
+      "lo": 0.9,
+      "hi": 1.0,
+      "n": 4884,
+      "confidence": 0.9852366511358752,
+      "accuracy": 0.9785012285012284
+     }
+    ]
+   },
+   "after": {
+    "n": 5382,
+    "ece": 0.012333707884944669,
+    "brier": 0.07592336804338817,
+    "bins": [
+     {
+      "lo": 0.4,
+      "hi": 0.5,
+      "n": 2,
+      "confidence": 0.4379811431324553,
+      "accuracy": 0.0
+     },
+     {
+      "lo": 0.5,
+      "hi": 0.6,
+      "n": 55,
+      "confidence": 0.5504672722872049,
+      "accuracy": 0.43636363636363634
+     },
+     {
+      "lo": 0.6,
+      "hi": 0.7,
+      "n": 65,
+      "confidence": 0.6512972936222496,
+      "accuracy": 0.5538461538461539
+     },
+     {
+      "lo": 0.7,
+      "hi": 0.8,
+      "n": 120,
+      "confidence": 0.7556413167432379,
+      "accuracy": 0.7916666666666666
+     },
+     {
+      "lo": 0.8,
+      "hi": 0.9,
+      "n": 351,
+      "confidence": 0.8597768834227866,
+      "accuracy": 0.9002849002849003
+     },
+     {
+      "lo": 0.9,
+      "hi": 1.0,
+      "n": 4789,
+      "confidence": 0.9814893868406456,
+      "accuracy": 0.9743161411568177
+     }
+    ]
+   }
+  }
+ }
+}

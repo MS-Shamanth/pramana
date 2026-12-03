@@ -8,7 +8,7 @@ Pramana understands a workspace through a webcam, a microphone and a phone's mot
 
 Built for SNH'26 (SpectoV National Hackathon), AI track, problem statement **SNH-AI-04 SenseFusion: AI for Missing-Sensor Intelligence**.
 
-> **Status:** build phase, 1–6 December 2026. Day 1 (`v0.25`): sensors, perception, health checks, recording and exact replay. Day 2 in progress: scene engine, guided recording, training and experiments, new dashboard, spoken output, voice questions, MCP server and a replay that runs without sensors. Design: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). Progress and measurements: [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status:** build phase, 1–6 December 2026. Day 1 (`v0.25`): sensors, perception, health checks, recording and exact replay. Day 2 (`v0.5`): scene engine, guided recording, training and experiments, new dashboard, spoken output, voice questions, MCP server and a replay that runs without sensors. Day 3 (`v0.75`): held-out results, fact history, inferred camera view. Design: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). Progress and measurements: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 **No sensors? Watch the replay:** `uv run pramana demo` opens the dashboard playing the demo script (camera, microphone and phone fail in turn) in your browser. It needs no camera, microphone, phone or GPU.
 
@@ -82,20 +82,23 @@ uv run pramana export-replay --synthetic demo              # rebuilds dashboard/
 
 The replay plays a file through the same dashboard: play, pause, seek and change speed, with the script step on screen. Ask Pramana answers from the facts' statements, and can speak its answers. The included demo replay runs the real scene engine on perception records generated from the demo script (synthetic inputs, so it shows behaviour, not accuracy). A replay never contains camera images or audio; people are drawn from their pose keypoints. `pramana export-replay <session>` turns a recorded session into a replay the same way. The dashboard can also be published as a static site (`npm run build:pages` in `dashboard/`, or the *Deploy replay to GitHub Pages* workflow).
 
-## Results so far
+## Results
 
-Held-out results come from `pramana evaluate` on guided sessions that no rule or model was tuned on; they are not in yet. What is measured so far:
+**Held-out test** ([experiments.md](docs/results/experiments.md)). Two guided workspace sessions (s2, s3, about 6 minutes each, recorded on 3 December), scored leave-one-session-out: each is scored by models trained on the other sessions, and no rule was changed after they were recorded. s1, the session the rules were tuned on, is used for training only and never scored. Each failure condition removes one sensor for the middle 70% of a session. Balanced accuracy, Pramana against the best of the three baselines (keep the failed sensor's last output, average the remaining sensors, one classifier trained on all sensors):
 
-- **Phone motion rules on public data** (UCI HAR, 30 people, waist-worn phone, walking or not): balanced accuracy 0.996 on the 9 test subjects (2,947 windows). Nothing was trained on this data ([motion_uci_har.json](docs/results/motion_uci_har.json)).
-- **First real session, development numbers.** One guided session of 351 s; the rules were adjusted on this same session, so these numbers show the mechanics and are not a test ([first_session.md](docs/results/first_session.md)). Typing, balanced accuracy:
+| | All sensors | Camera failed | Microphone failed | Phone failed |
+|---|---|---|---|---|
+| At the desk | 0.97 · 0.97 | 0.95 · 0.96 | 0.97 · 0.98 | **0.97** · 0.82 |
+| Typing | **0.90** · 0.87 | **0.95** · 0.86 | 0.66 · 0.69 | **0.90** · 0.88 |
+| Speech | 0.92 · 0.95 | 0.92 · 0.94 | 0.50 · 0.50 | 0.92 · 0.95 |
+| Your movement | **0.95** · 0.84 | 0.88 · 0.89 | 0.97 · 0.96 | 0.73 · 0.75 |
 
-  | Method | All sensors | Camera failed | Microphone failed | Phone failed |
-  |---|---|---|---|---|
-  | Pramana | 0.87 | 0.81 | 0.64 | 0.88 |
-  | Best baseline | 0.75 | 0.78 | 0.50 | 0.78 |
+- Pramana holds up where one sensor can stand in for another: typing with the camera failed (0.95 against 0.86) and at the desk with the phone failed (0.97 against 0.82). Where nothing else can stand in, it does not pretend: with the microphone failed, no method can tell speech (0.50), and Pramana says "cannot tell" for 98% of those steps.
+- **No fact was labelled observed without a healthy sensor that observes it**, in any condition (0 status errors).
+- Probabilities are well calibrated: expected calibration error 0.008 with all sensors, 0.015 to 0.040 with one failed.
+- Where it falls short: wrong while claiming 80% or more on 1.3% of steps with all sensors and 2.7% with the camera failed, against 0.5% for the baselines, which keep no memory and so cannot be confidently wrong about the past. Two sessions from one person in one room is a small test.
 
-  At the desk and speech come out about even with the baselines. Wrong while claiming 80% or more: Pramana 3.7% of steps with all sensors (baselines 2.9%), 2.3% with the microphone failed (baselines 8.5–8.7%). No fact was labelled observed without a healthy sensor that observes it, in any condition.
-- **Ask Pramana** (Gemma 4 E2B on the laptop GPU): median answer 0.3 s over 28 questions at four moments of the demo replay; the answer checker blocked 2 drafts and answered from the facts instead ([ask_pramana.md](docs/results/ask_pramana.md)).
+Earlier checks: the phone motion rules reach 0.996 balanced accuracy on public data (UCI HAR, 9 test subjects, nothing trained on it; [motion_uci_har.json](docs/results/motion_uci_har.json)). Ask Pramana (Gemma 4 E2B on the laptop GPU) answers in a median 0.3 s; its checker blocked 2 of 28 drafts and answered from the facts instead ([ask_pramana.md](docs/results/ask_pramana.md)). Development numbers on s1 are in [first_session.md](docs/results/first_session.md).
 
 ## Replay, training and experiments
 

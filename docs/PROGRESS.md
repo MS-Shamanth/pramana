@@ -157,3 +157,19 @@ Mean balanced accuracy over the states · confident mistakes. Halving the dwell 
 **A fact's history.** Selecting a fact in the ledger opens how Pramana came to know it, over the last two minutes: the probability of its current value, drawn in the line style of how it was known at each moment; each sensor's weighted evidence for (up) or against (down) that value, step by step; when each sensor had failed; and the latest changes, each with the sensor change that came just before it ("Inferred → Observed · Camera back"). It uses the same per-step output as the ledger: the scene engine now keeps every value's probability and each sensor's weighted log-likelihood per value for its latest steps, which the live history and the replay carry. The recorded scene records are unchanged, so exact replay is unaffected. `?open=<fact>` opens one from the URL (for the video).
 
 **Layout at the real screen size.** The build laptop shows 1229 × 691 CSS pixels (1536 × 864 at 125%), not the 1600-pixel screenshots used so far. There the ledger's statement column was squeezed to a few words per line. The ledger now measures its own width (a container query) and moves the statement under the value when it is narrow; the sidebar and side column are narrower below 1280 pixels, and the player wraps on phones. `scripts/viewport_shots.ps1` takes the four sizes that matter.
+
+**Held-out results.** Two guided workspace sessions, s2 and s3 (353 s each, phone in the pocket for the whole session this time), were recorded at 19:46 and 19:52. Nothing was changed between recording them and running `pramana evaluate --train-only s1` (leave one session out; s1 trains but is never scored). Full tables: `docs/results/experiments.md`; summary in the README.
+
+| Balanced accuracy, Pramana · best baseline | All sensors | Camera failed | Microphone failed | Phone failed |
+|---|---|---|---|---|
+| At the desk | 0.97 · 0.97 | 0.95 · 0.96 | 0.97 · 0.98 | 0.97 · 0.82 |
+| Typing | 0.90 · 0.87 | 0.95 · 0.86 | 0.66 · 0.69 | 0.90 · 0.88 |
+| Speech | 0.92 · 0.95 | 0.92 · 0.94 | 0.50 · 0.50 | 0.92 · 0.95 |
+| Your movement | 0.95 · 0.84 | 0.88 · 0.89 | 0.97 · 0.96 | 0.73 · 0.75 |
+
+0 status errors in every condition. ECE 0.008 (all sensors) to 0.040 (microphone failed). Confident mistakes 1.3% / 2.7% / 5.4% / 2.8% against 0.5% / 0.5% / 5.3% / 0.6% for the best baseline: memory still costs some confident errors. `pramana train` on all three sessions wrote `models/scene/learned.json` (1,920 examples), which `pramana live` now loads.
+
+Seen in the session reports (`scripts/session_report.py`), not yet acted on:
+- In s2's walk-away step the camera reported a person in 94% of frames, with a box covering almost the whole image but no face, shoulders or wrists visible. In s3 it was 1%. Something close to the lens was taken for a person; a rule that a seated person must show a face or shoulders would catch it.
+- In the phone-on-the-table step the phone was still classed as carried in both sessions, although in s2 it lay flat (median tilt 1.6°). Typing on the same table shakes it slightly (median linear RMS 0.18 m/s²).
+Any change made for these is fitted after seeing s2 and s3, so it will be reported separately from the numbers above.
