@@ -19,6 +19,10 @@ from .dataset import FEATURE_NAMES, FEATURES, Example, matrix
 
 MIN_EXAMPLES = 40  # fewer labelled windows than this: keep the starting model
 MIN_PER_CLASS = 8
+# Largest log-likelihood ratio one trained model may give per step, like the strongest starting
+# rules (3.5-4). Unclipped, logistic regressions trained on three sessions in one room gave up to
+# 61 (sound for movement), so a single sensor could overrule everything else (seen live, Day 4).
+MAX_LLR = 4.0
 
 
 class LearnedEvidence:
@@ -51,6 +55,7 @@ class LearnedEvidence:
         for j, value_index in enumerate(self.classes):
             loglik[value_index] = log_post[j] - self.log_prior[j]
         loglik -= loglik.max()
+        loglik = np.maximum(loglik, -MAX_LLR)
         text = None
         if self.describe is not None:
             default = self.describe(obs)

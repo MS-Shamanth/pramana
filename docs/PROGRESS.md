@@ -192,3 +192,11 @@ On recorded sessions the difference is small, which is worth knowing. `scripts/r
 | Confident mistakes | 1.3% → 1.3% | 2.7% → 3.0% | 5.4% → 5.4% | 2.8% → 1.6% |
 
 Small changes, mostly for the better. Movement with the camera failed got slightly worse for an honest reason: with the phone on the table it no longer reports "sitting still" for the user, so for those seconds nothing measures movement and Pramana falls back on memory. The models are retrained on all three sessions with both fixes.
+
+**Fixes from trying it live (evening of 4 December).** The live dashboard showed "Away from the desk" while the camera saw the user, "moving" while sitting, speech not picked up for a short "hello", the camera flickering between failed and OK, and numbers spilling out of the ledger.
+- *Trained evidence is capped.* `scripts/speech_onset.py` showed the trained logistic models giving up to 61 per step where the starting rules give at most 3.5 (sound for movement 61, sound for typing 29, sound for being at the desk 25), so one sensor overruled all others when the room sounded different from the recordings. Each trained model now gives at most 4 per step (`MAX_LLR`).
+- *Speech is picked up faster.* Each 2 s sound window counted a quarter per 0.5 s step; speech now counts half. On s2, talking reached 77% after 1.3 s instead of 44%.
+- *Camera timeout 0.5 s → 1.0 s.* With the laptop busy (screen-capture lighting software alone had used over three hours of CPU time), frames arrived in bursts and the camera was marked failed every two seconds.
+- *Ledger:* the "last observed" line wraps instead of spilling into the camera panel.
+
+Measured again on s2 and s3 (`docs/results/after-fixes/`, made after seeing them): balanced accuracy unchanged or up by 0.01 (speech 0.92 → 0.93), confident mistakes 1.3% / 3.1% / 5.3% / 1.7%, 0 status errors.

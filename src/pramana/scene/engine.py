@@ -32,6 +32,10 @@ HEALTH_WEIGHT = {Status.OK: 1.0, Status.DEGRADED: 0.5, Status.FAILED: 0.0}
 # Consecutive outputs of one sensor are not independent (sound and motion windows overlap by
 # 75%), so each step only counts the share of a sensor's evidence that is new.
 EVIDENCE_TIME_S = {"camera": 1.0, "microphone": 2.0, "phone": 2.0}
+# Speech changes fastest of all states. Counting a quarter of each sound window, a one-second
+# "hello" never reached 50%: on s2, talking took 2-3 s to be picked up although the sound model
+# heard speech at once (Day 4). Speech evidence counts half of each window instead.
+EVIDENCE_TIME_FOR = {("speaking", "microphone"): 1.0}
 BELIEF_FLOOR = 0.002  # no value is ever ruled out completely, so changes are picked up quickly
 Z = 1.64  # two-sided 90% interval
 KAPPA_0 = 2.0  # evidence concentration with no evidence at all
@@ -281,7 +285,8 @@ class SceneEngine:
             contributions = []
             for sensor, model in self.models.get(spec.key, {}).items():
                 weight = HEALTH_WEIGHT.get(health.get(sensor, Status.FAILED), 0.0)
-                weight *= self._trust(sensor, t) * min(1.0, self.dt / EVIDENCE_TIME_S[sensor])
+                window = EVIDENCE_TIME_FOR.get((spec.key, sensor), EVIDENCE_TIME_S[sensor])
+                weight *= self._trust(sensor, t) * min(1.0, self.dt / window)
                 if weight <= 0:
                     continue
                 result = model(obs)

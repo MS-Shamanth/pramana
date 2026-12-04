@@ -63,13 +63,14 @@ def test_camera_timeout_when_frames_stop(scene):
     monitor = CameraHealthMonitor(CameraHealthConfig(), FPS)
     run_camera(monitor, [scene(i) for i in range(15)])  # last frame at 0.93 s
     assert monitor.tick(1.2) is None  # 0.27 s without frames is normal jitter
-    failed = monitor.tick(1.5)
+    late = 14 / FPS + CameraHealthConfig().timeout_s + 0.05
+    failed = monitor.tick(late)
     assert failed.status == Status.FAILED
     assert monitor.current().reasons == ("no_frames",)
-    # dated when the timeout was reached (last frame + 0.5 s), not when the tick noticed it,
+    # dated when the timeout was reached (last frame + timeout), not when the tick noticed it,
     # so a live run and its replay agree whatever their tick times
     assert abs(failed.since - (14 / FPS + CameraHealthConfig().timeout_s)) < 1e-9
-    assert monitor.status_at(1.0) == Status.OK and monitor.status_at(1.5) == Status.FAILED
+    assert monitor.status_at(1.0) == Status.OK and monitor.status_at(late) == Status.FAILED
 
 
 def chunk(start, samples, rate=16000):

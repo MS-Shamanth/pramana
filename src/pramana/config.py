@@ -89,7 +89,9 @@ class CameraHealthConfig:
     blur_ratio: float = 0.35  # edge strength below this share of the healthy level -> DEGRADED
     noise_ratio: float = 1.8  # edge strength above this multiple of the healthy level -> DEGRADED
     low_fps_ratio: float = 0.5  # frame rate below this share of the target -> DEGRADED
-    timeout_s: float = 0.5  # no frames for this long -> FAILED
+    # no frames for this long -> FAILED. 0.5 s at first; with the laptop busy, frames arrived in
+    # bursts with gaps of 0.5-1 s and the camera flickered between failed and OK (Day 4).
+    timeout_s: float = 1.0
     raise_after: int = 3  # consecutive frames before the status gets worse
     lower_after: int = 8  # consecutive frames before the status improves
 
