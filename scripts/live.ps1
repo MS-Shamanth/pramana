@@ -33,4 +33,10 @@ $proc = Start-Process -FilePath (Join-Path $root '.venv\Scripts\pramana.exe') `
     -ArgumentList (@('live') + $Args) -WorkingDirectory $root -WindowStyle Hidden -PassThru `
     -RedirectStandardOutput (Join-Path $logs "console-$stamp.out.txt") `
     -RedirectStandardError (Join-Path $logs "console-$stamp.err.txt")
-"started pramana live, pid $($proc.Id). Dashboard: http://127.0.0.1:8000 (ready in about 30 s)"
+# Above-normal priority: with a browser, an editor and screen-capture software busy, camera frames
+# waited over a second for the processor and the camera was marked failed (Day 4).
+Start-Sleep -Seconds 3
+foreach ($p in @(Get-Live)) {
+    try { (Get-Process -Id $p.ProcessId).PriorityClass = 'AboveNormal' } catch { }
+}
+"started pramana live, pid $($proc.Id), priority above normal. Dashboard: http://127.0.0.1:8000 (ready in about 30 s)"
