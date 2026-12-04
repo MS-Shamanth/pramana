@@ -69,7 +69,7 @@ class Observations:
         vision = None
         if frames:
             n = len(frames)
-            present = [f for f in frames if f.get("primary") is not None]
+            present = [f for f in frames if seen_at_desk(f)]
             motions = [f["motion"] for f in present if f.get("motion") is not None]
             vision = VisionSummary(
                 frames=n,
@@ -83,6 +83,19 @@ class Observations:
         audio = self._latest(self._audio, t)
         motion = self._latest(self._motion, t)
         return Observations(t=t, vision=vision, audio=audio, motion=motion)
+
+
+def seen_at_desk(frame: dict) -> bool:
+    """A person at the desk, with a face or shoulders that the pose model can see.
+
+    On 3 December (session s2) something close to the lens was detected as a person covering
+    the whole image, with no face, shoulders or wrists visible, for most of the 45 s the user was
+    away. A seated user facing a laptop shows a face or both shoulders in 87-100% of frames
+    (sessions s1-s3). Frames without pose details (synthetic inputs) count as before.
+    """
+    if frame.get("primary") is None:
+        return False
+    return not (frame.get("face_visible") is False and frame.get("shoulders_visible") is False)
 
 
 def _binary(llr: float) -> np.ndarray:

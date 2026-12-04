@@ -168,3 +168,17 @@ def test_fact_history_detail_shows_how_each_sensor_bore_on_each_value():
     assert no == 0 and yes < 0
     # the recorded scene record stays compact
     assert "pv" not in engine.facts["at_desk"].compact()
+
+
+def test_a_box_without_a_face_or_shoulders_is_not_someone_at_the_desk():
+    """s2, 3 December: something near the lens was taken for a person filling the image."""
+    from pramana.scene.evidence import Observations
+
+    obs = Observations()
+    for i in range(5):
+        obs.add({**frame(i * 0.1), "face_visible": False, "shoulders_visible": False})
+    assert obs.at(0.45).vision.present == 0.0
+    obs = Observations()
+    for i in range(5):
+        obs.add({**frame(i * 0.1), "face_visible": False, "shoulders_visible": True})
+    assert obs.at(0.45).vision.present == 1.0  # turned away, shoulders still seen

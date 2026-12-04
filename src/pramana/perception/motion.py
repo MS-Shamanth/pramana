@@ -95,10 +95,16 @@ def motion_features(samples: list[MotionSample]) -> dict:
 class CarriedDetector:
     """Guesses whether the phone is being carried, from a longer history of windows.
 
-    A phone lying on a table is flat and almost perfectly still for a long time; a phone in a
-    pocket keeps picking up small body movements. The thresholds are starting values to be
-    checked against recordings.
+    A phone lying on a table is flat and nearly still for a while; a phone in a trouser pocket
+    is far from flat. The first thresholds (std 0.05 m/s², rotation 0.8 °/s, 20 s) never fired
+    in the recorded sessions: typing on the same table shakes a flat phone to a linear std of
+    about 0.08 m/s² (s2, s3). In a pocket the tilt stayed above 35° in every window, so flatness
+    carries the decision and the shaking limits are looser.
     """
+
+    UNTOUCHED_LIN_STD = 0.3  # m/s², typing on the table stays well below
+    UNTOUCHED_ROT_RMS = 5.0  # °/s
+    FLAT_DEG = 15.0
 
     def __init__(self, history_s: float) -> None:
         self.history_s = history_s
@@ -106,10 +112,10 @@ class CarriedDetector:
 
     def update(self, t: float, f: dict) -> bool | None:
         untouched = (
-            f["lin_std"] < 0.05
-            and (f["rot_rms"] is None or f["rot_rms"] < 0.8)
+            f["lin_std"] < self.UNTOUCHED_LIN_STD
+            and (f["rot_rms"] is None or f["rot_rms"] < self.UNTOUCHED_ROT_RMS)
             and f["tilt_deg"] is not None
-            and f["tilt_deg"] < 15.0
+            and f["tilt_deg"] < self.FLAT_DEG
         )
         self._windows.append((t, untouched))
         while self._windows and self._windows[0][0] < t - self.history_s:

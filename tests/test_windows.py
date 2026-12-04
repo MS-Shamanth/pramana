@@ -66,3 +66,24 @@ def test_phone_on_table_is_not_carried():
     walk = walking_samples(0.0, 15.0)
     flags = [r["carried"] for s in walk for r in perception.process(s)]
     assert flags[-1] is True
+
+
+def test_phone_on_the_table_while_typing_is_not_carried():
+    """Typing on the same table shakes a flat phone a little (s2, s3); it still lies there."""
+    from pramana.types import MotionSample
+
+    rng = np.random.default_rng(5)
+    shaken = []
+    for k in range(int(15 * 60)):
+        t = k / 60.0
+        lin = tuple(float(x) for x in rng.normal(0, 0.12, 3))  # std of |lin| about 0.08
+        shaken.append(MotionSample(k, t, t + 0.05, t, (lin[0], lin[1], 9.81 + lin[2]), lin,
+                                   tuple(float(x) for x in rng.normal(0, 0.3, 3))))  # fmt: skip
+    perception = MotionPerception(MotionConfig())
+    flags = [r["carried"] for s in shaken for r in perception.process(s)]
+    assert flags[-1] is False
+    # the same stillness held upright, as in a trouser pocket, is carried
+    perception.reset()
+    upright = [r["carried"] for s in still_samples(0.0, 15.0, flat=False)
+               for r in perception.process(s)]  # fmt: skip
+    assert upright[-1] is True

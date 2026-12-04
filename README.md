@@ -98,6 +98,8 @@ The replay plays a file through the same dashboard: play, pause, seek and change
 - Probabilities are well calibrated: expected calibration error 0.008 with all sensors, 0.015 to 0.040 with one failed.
 - Where it falls short: wrong while claiming 80% or more on 1.3% of steps with all sensors and 2.7% with the camera failed, against 0.5% for the baselines, which keep no memory and so cannot be confidently wrong about the past. Two sessions from one person in one room is a small test.
 
+Two fixes made after seeing these sessions (a camera false alarm, and a phone on the table counted as carried) are measured separately in [after-fixes/experiments.md](docs/results/after-fixes/experiments.md): small changes, mostly for the better ([PROGRESS.md](docs/PROGRESS.md), Day 4).
+
 Earlier checks: the phone motion rules reach 0.996 balanced accuracy on public data (UCI HAR, 9 test subjects, nothing trained on it; [motion_uci_har.json](docs/results/motion_uci_har.json)). Ask Pramana (Gemma 4 E2B on the laptop GPU) answers in a median 0.3 s; its checker blocked 2 of 28 drafts and answered from the facts instead ([ask_pramana.md](docs/results/ask_pramana.md)). Development numbers on s1 are in [first_session.md](docs/results/first_session.md).
 
 ## Replay, training and experiments

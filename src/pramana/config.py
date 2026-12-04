@@ -59,9 +59,9 @@ class MotionConfig:
     hop_s: float = 0.5
     expected_hz: float = 60.0
     min_fraction: float = 0.5  # a window needs this share of the expected samples
-    carried_history_s: float = (
-        20.0  # how long the phone must look untouched to count as "not carried"
-    )
+    # how long the phone must look untouched to count as "not carried" (20 s at first; 10 s
+    # found a phone put on the table within about 13 s in s2 and s3, never a pocketed one)
+    carried_history_s: float = 10.0
 
 
 @dataclass
