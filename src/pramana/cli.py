@@ -50,6 +50,10 @@ def cmd_live(args: argparse.Namespace) -> int:
         # The raw microphone array (WDM-KS) is opened exclusively, so a screen recorder gets no
         # sound. The Windows default input is shared (with Windows' noise processing).
         settings.audio.prefer_raw = False
+        # Windows' noise suppression turns a quiet room into near digital silence (about
+        # -97 dBFS, measured 6 December), which the -90 dBFS check would call a muted microphone.
+        # A muted or failed input gives exact zeros (-120 dBFS), so -115 still catches it.
+        settings.health.mic.silent_dbfs = -115.0
     from .diagnostics import start as start_diagnostics
 
     log_file = start_diagnostics(settings.paths.data / "logs")

@@ -3,7 +3,8 @@
 #     powershell -NoProfile -File scripts\live.ps1           start (stops a running one first)
 #     powershell -NoProfile -File scripts\live.ps1 -Stop     stop
 #     powershell -NoProfile -File scripts\live.ps1 -Status   is it running, and the last log lines
-param([switch]$Stop, [switch]$Status, [string[]]$Args = @())
+#     powershell -NoProfile -File scripts\live.ps1 -SharedMic   share the microphone with a screen recorder
+param([switch]$Stop, [switch]$Status, [switch]$SharedMic, [string[]]$Extra = @())
 
 $root = Split-Path -Parent $PSScriptRoot
 $logs = Join-Path $root 'data\logs'
@@ -30,7 +31,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 $env:HF_HUB_OFFLINE = '1'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $proc = Start-Process -FilePath (Join-Path $root '.venv\Scripts\pramana.exe') `
-    -ArgumentList (@('live') + $Args) -WorkingDirectory $root -WindowStyle Hidden -PassThru `
+    -ArgumentList (@('live') + $Extra + $(if ($SharedMic) { @('--shared-mic') } else { @() })) -WorkingDirectory $root -WindowStyle Hidden -PassThru `
     -RedirectStandardOutput (Join-Path $logs "console-$stamp.out.txt") `
     -RedirectStandardError (Join-Path $logs "console-$stamp.err.txt")
 # Above-normal priority: with a browser, an editor and screen-capture software busy, camera frames
