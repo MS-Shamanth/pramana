@@ -20,7 +20,7 @@ from pramana import agent
 ROOT = Path(__file__).resolve().parents[1]
 REPLAY = ROOT / "dashboard" / "public" / "replay" / "demo.json"
 OUT = ROOT / "docs" / "results" / "ask_pramana.md"
-MOMENTS = {"all sensors working": 10.0, "camera failed": 32.0, "microphone failed": 75.0,
+MOMENTS = {"all sensors working": 10.0, "camera failed": 32.0, "microphone failed": 105.0,
            "phone failed": 130.0}  # fmt: skip
 QUESTIONS = (
     "Can you see me?",
