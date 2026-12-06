@@ -33,6 +33,6 @@ Python 3.12, PyTorch (CUDA), Ultralytics YOLO26 pose + ByteTrack, Hugging Face T
 
 ## Links
 
-- **PPT (Drive link):** upload `docs/deck/Pramana-SNH26.pdf` to Google Drive, set "Anyone with the link can view", paste the link.
+- **PPT (Drive link):** upload `docs/deck/Pramana-SNH26.pdf` (15 slides; rebuild with `python scripts/build_deck.py --project-id <ID>` to show your Project ID) to Google Drive, set "Anyone with the link can view", paste the link.
 - **GitHub:** https://github.com/MS-Shamanth/pramana (make it public first).
 - **Demo video:** your YouTube link (at most 5 minutes; set it to Unlisted or Public).
