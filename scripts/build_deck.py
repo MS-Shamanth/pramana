@@ -16,7 +16,6 @@ comes from docs/results/ and docs/PROGRESS.md.
 from __future__ import annotations
 
 import argparse
-import math
 import tempfile
 from pathlib import Path
 
@@ -1122,7 +1121,7 @@ def s_check_runtime(d: Deck):
     ]
     total = sum(p[1] for p in parts)
     px = bx
-    for name, sec, color in parts:
+    for _name, sec, color in parts:
         pw = bw * sec / total
         rect(s, px, by, pw - 0.03, 0.3, fill=color, r=0.04)
         px += pw
