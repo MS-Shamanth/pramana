@@ -46,6 +46,10 @@ def cmd_live(args: argparse.Namespace) -> int:
     from .server import serve
 
     settings = _settings(args)
+    if args.shared_mic:
+        # The raw microphone array (WDM-KS) is opened exclusively, so a screen recorder gets no
+        # sound. The Windows default input is shared (with Windows' noise processing).
+        settings.audio.prefer_raw = False
     from .diagnostics import start as start_diagnostics
 
     log_file = start_diagnostics(settings.paths.data / "logs")
@@ -270,6 +274,11 @@ def main(argv: list[str] | None = None) -> int:
         help="serve the phone page over plain HTTP on port 8080 (fallback, see README)",
     )
     live.add_argument("--record", metavar="NAME", help="start recording immediately")
+    live.add_argument(
+        "--shared-mic",
+        action="store_true",
+        help="use the shared Windows microphone, so a screen recorder can record it too",
+    )
     live.add_argument(
         "--no-assistant",
         action="store_true",
