@@ -50,7 +50,11 @@ class Pipeline:
         self.locks = {s: threading.RLock() for s in SENSORS}
         self._scene_lock = threading.Lock()
         learned = settings.paths.models / "scene" / "learned.json"
-        self.scene = SceneEngine(models=load_models(learned) if learned.exists() else None)
+        # The microphone models were trained on the raw microphone array. The shared Windows
+        # input (live --shared-mic) is noise-suppressed, so its sound features look different and
+        # the trained models misread them (a silent room read as typing, Day 6): use the rules.
+        skip = () if settings.audio.prefer_raw else ("microphone",)
+        self.scene = SceneEngine(models=load_models(learned, skip) if learned.exists() else None)
         self.scene_models = "learned" if learned.exists() else "starting"
         self._delayed: list[tuple[float, int, MotionSample]] = []
         self._order = itertools.count()

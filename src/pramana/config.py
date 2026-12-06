@@ -87,7 +87,13 @@ class CameraHealthConfig:
     dim_mean: float = 45.0  # low light -> DEGRADED
     low_contrast_std: float = 9.0  # -> DEGRADED
     blur_ratio: float = 0.35  # edge strength below this share of the healthy level -> DEGRADED
-    noise_ratio: float = 1.8  # edge strength above this multiple of the healthy level -> DEGRADED
+    noise_ratio: float = 1.3  # edge strength above this multiple of the healthy level -> DEGRADED
+    # ...and only if frames also differ this much (mean absolute difference, 0-255): sensor
+    # noise changes every frame, a sharp still scene does not. Without it, a sharpness baseline
+    # learned while the view was soft at start-up kept a sharp, still view "noisy" (Day 6:
+    # frame difference 1.1-1.4 for a still person, 11.8 with injected noise; with a sharp
+    # baseline, injected noise raised edge strength only 1.6 times, so the ratio is now 1.3).
+    noise_min_diff: float = 7.0
     low_fps_ratio: float = 0.5  # frame rate below this share of the target -> DEGRADED
     # no frames for this long -> FAILED. 0.5 s at first; with the laptop busy, frames arrived in
     # bursts with gaps of 0.5-1 s and the camera flickered between failed and OK (Day 4).

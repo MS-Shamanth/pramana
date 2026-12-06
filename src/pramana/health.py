@@ -180,7 +180,8 @@ class CameraHealthMonitor(_Monitor):
                 degraded.append("low_contrast")
             if baseline is not None and sharpness < cfg.blur_ratio * baseline:
                 degraded.append("blurred")
-            if baseline is not None and sharpness > cfg.noise_ratio * baseline:
+            if (baseline is not None and sharpness > cfg.noise_ratio * baseline
+                    and diff is not None and diff >= cfg.noise_min_diff):  # fmt: skip
                 degraded.append("noisy")
             if fps is not None and fps < cfg.low_fps_ratio * self.target_fps:
                 degraded.append("low_fps")

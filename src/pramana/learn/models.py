@@ -107,12 +107,15 @@ def save_models(params: dict, path: Path) -> None:
     path.write_text(json.dumps(params, indent=1), encoding="utf-8")
 
 
-def load_models(path: Path) -> dict[str, dict[str, EvidenceModel]]:
-    """Starting models, with every trained (state, sensor) model swapped in."""
+def load_models(path: Path, skip: tuple[str, ...] = ()) -> dict[str, dict[str, EvidenceModel]]:
+    """Starting models, with every trained (state, sensor) model swapped in, except for the
+    sensors in ``skip``, which keep their starting rules."""
     models = {state: dict(by_sensor) for state, by_sensor in DEFAULT_MODELS.items()}
     if not path.exists():
         return models
     for name, p in json.loads(path.read_text(encoding="utf-8")).items():
         state, sensor = name.split("/")
+        if sensor in skip:
+            continue
         models.setdefault(state, {})[sensor] = LearnedEvidence(state, sensor, p)
     return models
